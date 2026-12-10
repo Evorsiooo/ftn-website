@@ -62,8 +62,9 @@ export function useGenreCheck(songs: Song[] | null, onPatched: (id: string, patc
               busyTimes = 0;
               return found;
             } catch (err) {
-              // MusicBrainz busy: wait 1, 2, 4, then 5 minutes each time and carry on by itself. Only 10 busy
-              // answers in a row (about 40 minutes without one song going through) stop the run.
+              // MusicBrainz still busy after about 90 seconds of retries: wait 1, 2, 4, then 5 minutes and carry
+              // on by itself, from the request that failed (the gate remembers the answers it got). Only 10 spells in a
+              // row (about 40 minutes without one song going through) stop the run.
               if (!(err instanceof MusicBrainzBusy) || busyTimes >= 10) throw err;
               const mins = Math.min(5, 2 ** busyTimes);
               busyTimes += 1;
