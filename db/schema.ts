@@ -565,6 +565,8 @@ export const radioImports = sqliteTable("radio_imports", {
   error: text("error"),
   // JSON list of the downloader item numbers already recorded (migration 0035): a check only looks at new ones
   recordedItems: text("recorded_items"),
+  // Migration 0041: why songs of this import failed, JSON [{ index, song, reason }], from the downloader's job.
+  failures: text("failures"),
   // Migration 0039: the songs go into this broadcaster's collection, and on the AutoDJ only if autodj.
   collectionOf: text("collection_of"),
   autodj: integer("autodj", { mode: "boolean" }).notNull().default(true),
@@ -577,6 +579,16 @@ export const radioImports = sqliteTable("radio_imports", {
   // only the imports with songs waiting for someone to pick a match (the admin sidebar's count)
   index("radio_imports_review_idx").on(t.id).where(sql`review LIKE '%"open":[{%'`),
 ]);
+
+// Migration 0041: the radio's error log (a song that failed to download, a downloader that couldn't be reached).
+export const radioErrors = sqliteTable("radio_errors", {
+  id: text("id").primaryKey(),
+  area: text("area").notNull(),
+  message: text("message").notNull(),
+  detail: text("detail"),
+  importId: text("import_id"),
+  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+}, (t) => [index("radio_errors_created_idx").on(t.createdAt)]);
 
 // A broadcaster's collection (migration 0039): songs they added, to queue from in the Studio. Private to them.
 export const radioCollectionSongs = sqliteTable("radio_collection_songs", {
