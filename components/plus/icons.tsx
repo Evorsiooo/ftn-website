@@ -34,3 +34,6 @@ export const Stop = (p: P) => (<svg viewBox="0 0 24 24" fill="currentColor" aria
 export const VolOff = (p: P) => (<svg {...base} {...p}><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M17 9.5l5 5M22 9.5l-5 5" /></svg>);
 export const Flag = (p: P) => (<svg {...base} {...p}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>);
 export const Check = (p: P) => (<svg {...base} strokeWidth={2.4} {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>);
+
+/** Shown on a play button while it waits for the audio to start; same size as the other icons, so the button never changes width. */
+export const Spinner = (p: P) => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden className="spin" {...p}><circle cx="12" cy="12" r="8" opacity="0.25" /><path d="M12 4a8 8 0 0 1 8 8" /></svg>);

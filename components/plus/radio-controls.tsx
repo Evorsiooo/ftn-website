@@ -23,8 +23,8 @@ export function ListenButton({ big = true }: { big?: boolean }) {
   }, []);
   return on ? (
     <button className={`btn main fixw${big ? " lg" : ""}`} onClick={r.stop} aria-busy={busy}>
-      <I.Stop />
-      Stop
+      {busy ? <I.Spinner /> : <I.Stop />}
+      {busy ? "Loading" : "Stop"}
     </button>
   ) : (
     <button className={`btn main fixw${big ? " lg" : ""}`} onClick={() => r.play()}>

@@ -267,7 +267,12 @@ export function ReplayPage({ id }: { id: string }) {
               </div>
             </div>
             <div className="ctrl">
-              {playing ? (
+              {player.loading ? (
+                <button className="btn main lg fixw" aria-busy onClick={player.pause}>
+                  <I.Spinner />
+                  Loading
+                </button>
+              ) : playing ? (
                 <button className="btn main lg fixw" onClick={player.pause}>
                   <I.Stop />
                   Pause
@@ -333,7 +338,11 @@ export function ReplayBar() {
         </span>
       </Link>
       <Volume />
-      {player.playing ? (
+      {player.loading ? (
+        <button className="stop" aria-label="Loading" aria-busy onClick={player.pause}>
+          <I.Spinner />
+        </button>
+      ) : player.playing ? (
         <button className="stop" aria-label="Pause" onClick={player.pause}>
           <i />
         </button>

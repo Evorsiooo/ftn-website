@@ -84,6 +84,8 @@ export interface ReplayPlayer {
   /** The replay in the player (playing or paused), or null. */
   current: LoadedReplay | null;
   playing: boolean;
+  /** Pressed play and waiting: the replay's data and the audio engine are still loading. */
+  loading: boolean;
   /** Where the current replay is (server ms of the show). */
   at: number;
   /** Who is talking now (user ids). */
@@ -101,6 +103,7 @@ export interface ReplayPlayer {
 export function useReplayPlayer({ volume, beforePlay }: { volume: number; beforePlay: () => void }): ReplayPlayer {
   const [current, setCurrent] = useState<LoadedReplay | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [at, setAt] = useState(0);
   const [speaking, setSpeaking] = useState<string[]>([]);
   const station = useRef<ReplayStation | null>(null);
@@ -122,6 +125,7 @@ export function useReplayPlayer({ volume, beforePlay }: { volume: number; before
     station.current = null;
     for (const el of voices.current.values()) el.pause();
     setPlaying(false);
+    setLoading(false);
     setSpeaking([]);
   }, []);
 
@@ -129,6 +133,8 @@ export function useReplayPlayer({ volume, beforePlay }: { volume: number; before
     async (id: string, fromMs: number) => {
       halt();
       const mine = gen.current;
+      setLoading(true);
+      try {
       const d = await loadReplay(id);
       if (d === "missing" || mine !== gen.current) return;
       if (currentRef.current?.replay.id !== id) {
@@ -158,6 +164,10 @@ export function useReplayPlayer({ volume, beforePlay }: { volume: number; before
         setSpeaking((was) => (was.join(",") === ids.join(",") ? was : ids));
       };
       setPlaying(true);
+      } finally {
+        // a newer start or a stop owns the flag once it has taken over
+        if (mine === gen.current) setLoading(false);
+      }
     },
     [halt]
   );
@@ -237,5 +247,5 @@ export function useReplayPlayer({ volume, beforePlay }: { volume: number; before
 
   const playheadNow = useCallback(() => station.current?.playhead?.() ?? null, []);
 
-  return useMemo(() => ({ current, playing, at, speaking, play, pause, seek, close, playheadNow }), [current, playing, at, speaking, play, pause, seek, close, playheadNow]);
+  return useMemo(() => ({ current, playing, loading, at, speaking, play, pause, seek, close, playheadNow }), [current, playing, loading, at, speaking, play, pause, seek, close, playheadNow]);
 }
