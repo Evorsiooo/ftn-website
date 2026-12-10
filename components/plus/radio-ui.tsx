@@ -509,6 +509,7 @@ export function PlayerBar() {
   const r = useRadio();
   const v = useStationView();
   const on = r.status !== "idle" && r.status !== "error" && r.status !== "off-air";
+  const busy = r.status === "connecting" || r.status === "reconnecting" || r.status === "buffering";
   const second = r.ducked && on ? "Radio lowered while the video plays" : v.by;
   return (
     <div className="pbar" role="region" aria-label="Radio">
@@ -536,8 +537,8 @@ export function PlayerBar() {
         <I.Full />
       </button>
       {on ? (
-        <button className="stop" aria-label="Stop" onClick={r.stop}>
-          <i />
+        <button className="stop" aria-label={busy ? "Loading" : "Stop"} aria-busy={busy} onClick={r.stop}>
+          {busy ? <I.Spinner /> : <i />}
         </button>
       ) : (
         <button className="stop" aria-label="Listen" onClick={() => r.play()}>
