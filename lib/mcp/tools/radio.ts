@@ -7,6 +7,8 @@ import * as studioRoute from "@/app/api/admin/radio/studio/route";
 import * as songsRoute from "@/app/api/admin/radio/songs/route";
 import * as songRoute from "@/app/api/admin/radio/songs/[id]/route";
 import * as importsRoute from "@/app/api/admin/radio/imports/route";
+import * as errorsRoute from "@/app/api/admin/radio/errors/route";
+import * as retryRoute from "@/app/api/admin/radio/imports/[id]/retry/route";
 import * as importRoute from "@/app/api/admin/radio/imports/[id]/route";
 import * as reviewRoute from "@/app/api/admin/radio/imports/[id]/review/route";
 import * as checkRoute from "@/app/api/admin/radio/imports/check/route";
@@ -385,6 +387,26 @@ export const radioTools: ToolDef[] = [
     kind: "read",
     openWorld: true,
     run: (ctx) => ctx.call(importsRoute.GET, { path: "/api/admin/radio/imports" }),
+  },
+  {
+    name: "get_error_log",
+    title: "The radio's error log",
+    description: "The last 100 radio errors, newest first: why a song failed to download (the downloader's own reason), and a downloader that couldn't be reached. list_imports also shows each import's failures.",
+    input: {},
+    kind: "read",
+    run: (ctx) => ctx.call(errorsRoute.GET, { path: "/api/admin/radio/errors" }),
+  },
+  {
+    name: "retry_import",
+    title: "Retry a failed import",
+    description: "Sends a failed (or partly failed) import's link to the downloader again, as a new import with the same playlist and collection. Songs already downloaded are skipped. Follow with list_imports.",
+    input: { id: S.str("The import's id (list_imports)") },
+    required: ["id"],
+    kind: "write",
+    refs: { id: "import" },
+    openWorld: true,
+    summary: (a) => `Retry import ${a.id}`,
+    run: (ctx, a) => ctx.call(retryRoute.POST, { method: "POST", path: `/api/admin/radio/imports/${a.id}/retry`, params: { id: a.id } }),
   },
   {
     name: "answer_import_review",

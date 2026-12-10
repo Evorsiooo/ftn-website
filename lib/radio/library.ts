@@ -1,6 +1,6 @@
 import { and, eq, gt, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
 import type { DbClient } from "@/db";
-import { radioCollectionSongs, radioImports, radioPlaylists, radioPlaylistSongs, radioSongs, radioVersions } from "@/db/schema";
+import { radioCollectionSongs, radioErrors, radioImports, radioPlaylists, radioPlaylistSongs, radioSongs, radioVersions } from "@/db/schema";
 import { getSecureRadioSettings } from "@/lib/radio";
 import { guessTitleArtist } from "@/lib/radio/metadata";
 
@@ -125,6 +125,7 @@ export interface JobItem {
   index: number;
   state: string;
   url?: string;
+  title?: string;
   spotify?: SpotifyTrack;
   candidates?: Candidate[];
   song?: DownloaderSong;
@@ -479,6 +480,36 @@ export function parseRecorded(raw: string | null | undefined): Set<number> {
 
 type ImportRow = typeof radioImports.$inferSelect;
 
+/** Writes a line in the radio's error log (Library page, MCP get_error_log). Never throws. */
+export async function logRadioError(db: DbClient, area: string, message: string, detail?: string | null, importId?: string | null) {
+  try {
+    await db.insert(radioErrors).values({ id: crypto.randomUUID(), area, message: message.slice(0, 500), detail: detail ? detail.slice(0, 1500) : null, importId: importId ?? null, createdAt: new Date() });
+    // keep only the last 200 (walks the created_at index, reads at most 201 rows)
+    await db.run(sql`DELETE FROM radio_errors WHERE id IN (SELECT id FROM radio_errors ORDER BY created_at DESC LIMIT -1 OFFSET 200)`);
+  } catch (err) {
+    console.error("Could not write the radio error log", err);
+  }
+}
+
+export interface ImportFailure {
+  index: number;
+  song: string;
+  reason: string;
+}
+
+export function parseFailures(raw: string | null | undefined): ImportFailure[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+/** What a failed job item was: the Spotify track, or its title or link. */
+const itemName = (i: JobItem) => (i.spotify ? `${i.spotify.artists?.join(", ") || "?"} - ${i.spotify.title}` : i.title || i.url || `item ${i.index + 1}`);
+
 /**
  * Brings one import up to date with its downloader job: adds the songs it has finished, puts
  * them in its playlist, and keeps the counts and the review list. Writes only what changed.
@@ -541,7 +572,14 @@ export async function syncImport(db: DbClient, row: ImportRow): Promise<ImportRo
 
   for (const i of done) recorded.add(i.index);
   const recordedItems = recorded.size ? JSON.stringify([...recorded].sort((a, b) => a - b)) : null;
+  // Why songs failed, kept from the downloader's job (which it deletes after 14 days); new ones go in the error log.
+  const failedItems = items.filter((i) => i.state === "failed");
+  const failures: ImportFailure[] = failedItems.map((i) => ({ index: i.index, song: itemName(i).slice(0, 200), reason: (i.error || "No reason given by the downloader").slice(0, 500) }));
+  const knownFailures = new Set(parseFailures(row.failures).map((f) => f.index));
+  for (const f of failures) if (!knownFailures.has(f.index)) await logRadioError(db, "import", `${f.song}: ${f.reason}`, row.url, row.id);
+  if (job.error && job.error !== row.error) await logRadioError(db, "import", job.error, row.url, row.id);
   const next = {
+    failures: failures.length ? JSON.stringify(failures) : null,
     recordedItems,
     state: job.state,
     title: job.title ?? row.title,
@@ -593,6 +631,7 @@ export async function syncOpenImports(db: DbClient): Promise<{ checked: number; 
       await syncImport(db, row);
     } catch (err: any) {
       errors.push(`${row.id}: ${err?.message || "sync failed"}`);
+      await logRadioError(db, "sync", err?.message || "sync failed", row.url, row.id);
     }
   }
   return { checked: open.length, errors };

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq, sql } from "drizzle-orm";
 import { radioImports, radioPlaylists } from "@/db/schema";
 import { failure, radioAdmin } from "@/lib/radio/admin-route";
-import { linkKind, parseReview, startJob, syncOpenImports } from "@/lib/radio/library";
+import { linkKind, logRadioError, parseFailures, parseReview, startJob, syncOpenImports } from "@/lib/radio/library";
 import { albumAudioSummary } from "@/lib/radio/album-audio";
 
 export const runtime = "edge";
@@ -22,9 +22,9 @@ export async function GET(request: NextRequest) {
       ctx.db.select(select).from(radioImports).leftJoin(radioPlaylists, eq(radioPlaylists.id, radioImports.playlistId)).where(sql`review LIKE '%"open":[{%'`),
     ]);
     const shape = ({ imp, playlistName }: (typeof rows)[number]) => {
-      const { recordedItems: _omit, ...rest } = imp;
+      const { recordedItems: _omit, failures: rawFailures, ...rest } = imp;
       const review = parseReview(imp.review);
-      return { ...rest, review: review.open, sourceTotal: review.sourceTotal ?? null, playlistName, mine: imp.createdBy === ctx.user.id };
+      return { ...rest, failures: parseFailures(rawFailures), review: review.open, sourceTotal: review.sourceTotal ?? null, playlistName, mine: imp.createdBy === ctx.user.id };
     };
     const imports = rows.map(shape);
     const withReviews = [...waiting.map(shape)].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
@@ -66,7 +66,8 @@ export async function POST(request: NextRequest) {
       .values({ id: jobId, url, playlistId, state: job.state, title: job.title, total: job.total, collectionOf: ctx.user.id, autodj, createdBy: ctx.user.id, createdAt: now, updatedAt: now })
       .returning();
     return NextResponse.json({ import: { ...row, review: [] } }, { status: 201 });
-  } catch (err) {
+  } catch (err: any) {
+    await logRadioError(ctx.db, "import", `Could not start the import: ${err?.message || "unknown error"}`, url);
     return failure(err, "Could not start the import");
   }
 }

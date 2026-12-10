@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, ExternalLink, Search } from "lucide-react";
 import { confirmDialog, toast } from "@/components/gs/dialogs";
-import { api, duration, FINAL, type Import, type Review } from "./types";
+import { api, duration, FINAL, type Import, type RadioErrorLine, type Review } from "./types";
 
 const STATE_LABEL: Record<string, string> = {
   queued: "Waiting",
@@ -111,6 +111,27 @@ export function AddSongs({ imports, onChange }: { imports: Import[]; onChange: (
     }
   };
 
+  const retry = async (id: string) => {
+    try {
+      await api(`/api/admin/radio/imports/${id}/retry`, { method: "POST" });
+      toast("Trying again: songs already downloaded are skipped.");
+      onChange();
+    } catch (err: any) {
+      toast(err.message);
+    }
+  };
+
+  const [log, setLog] = useState<RadioErrorLine[] | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
+  useEffect(() => {
+    if (!logOpen) return;
+    let live = true;
+    api<{ errors: RadioErrorLine[] }>("/api/admin/radio/errors").then((d) => live && setLog(d.errors), () => live && setLog([]));
+    return () => {
+      live = false;
+    };
+  }, [logOpen, imports]);
+
   const running = imports.filter((i) => !FINAL.includes(i.state));
   const recent = imports.filter((i) => FINAL.includes(i.state));
   const shown = [...running, ...(showAll ? recent : recent.slice(0, 3))];
@@ -187,12 +208,27 @@ export function AddSongs({ imports, onChange }: { imports: Import[]; onChange: (
                       {i.error && ` · ${i.error}`}
                       {i.collectionOf && i.mine && (i.autodj === false ? " · Your collection" : " · Your collection and the AutoDJ")}
                     </div>
+                    {!!i.failures?.length && (
+                      <ul className="t12 muted" style={{ margin: "4px 0 0", paddingLeft: 16 }}>
+                        {i.failures.slice(0, 5).map((f) => (
+                          <li key={f.index}>
+                            {f.song}: {f.reason}
+                          </li>
+                        ))}
+                        {i.failures.length > 5 && <li>and {i.failures.length - 5} more (see the error log below)</li>}
+                      </ul>
+                    )}
                     {live && total > 0 && (
                       <div className="meter" style={{ marginTop: 6 }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                         <i style={{ width: `${pct}%` }} />
                       </div>
                     )}
                   </div>
+                  {!live && (i.failed > 0 || i.state === "failed" || i.state === "cancelled") && (
+                    <button type="button" className="btn sm" onClick={() => retry(i.id)}>
+                      Retry
+                    </button>
+                  )}
                   {live && (
                     <button type="button" className="btn sm" onClick={() => stop(i.id)}>
                       Stop
@@ -209,6 +245,29 @@ export function AddSongs({ imports, onChange }: { imports: Import[]; onChange: (
           )}
         </section>
       )}
+
+      <section className="todo">
+        <button type="button" className="btn sm ghost" onClick={() => setLogOpen((v) => !v)}>
+          {logOpen ? "Hide error log" : "Show error log"}
+        </button>
+        {logOpen && (
+          <div className="rows" style={{ marginTop: 6 }}>
+            {log === null && <div className="t12 muted">Loading…</div>}
+            {log?.length === 0 && <div className="t12 muted">No errors logged.</div>}
+            {log?.map((e) => (
+              <div key={e.id} className="r">
+                <div className="grow">
+                  <div className="t12">{e.message}</div>
+                  <div className="t12 muted trunc">
+                    {new Date(e.createdAt).toLocaleString()} · {e.area}
+                    {e.detail ? ` · ${e.detail}` : ""}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

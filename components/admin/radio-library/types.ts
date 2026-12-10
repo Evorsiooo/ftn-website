@@ -103,6 +103,8 @@ export interface Import {
   done: number;
   failed: number;
   error: string | null;
+  /** Why songs failed (the downloader's reason per song). */
+  failures?: { index: number; song: string; reason: string }[];
   /** Migration 0039: whose collection the songs go into (null: imports from before collections), and whether the AutoDJ gets them. */
   collectionOf?: string | null;
   autodj?: boolean;
@@ -127,4 +129,13 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const body = (await res.json().catch(() => ({}))) as any;
   if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`);
   return body as T;
+}
+
+export interface RadioErrorLine {
+  id: string;
+  area: string;
+  message: string;
+  detail: string | null;
+  importId: string | null;
+  createdAt: string;
 }
