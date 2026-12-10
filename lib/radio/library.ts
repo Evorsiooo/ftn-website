@@ -483,7 +483,7 @@ type ImportRow = typeof radioImports.$inferSelect;
 /** Writes a line in the radio's error log (Library page, MCP get_error_log). Never throws. */
 export async function logRadioError(db: DbClient, area: string, message: string, detail?: string | null, importId?: string | null) {
   try {
-    await db.insert(radioErrors).values({ id: crypto.randomUUID(), area, message: message.slice(0, 500), detail: detail ? detail.slice(0, 1500) : null, importId: importId ?? null, createdAt: new Date() });
+    await db.insert(radioErrors).values({ id: crypto.randomUUID(), area, message: message.slice(0, 3000), detail: detail ? detail.slice(0, 1500) : null, importId: importId ?? null, createdAt: new Date() });
     // keep only the last 200 (walks the created_at index, reads at most 201 rows)
     await db.run(sql`DELETE FROM radio_errors WHERE id IN (SELECT id FROM radio_errors ORDER BY created_at DESC LIMIT -1 OFFSET 200)`);
   } catch (err) {
@@ -574,7 +574,7 @@ export async function syncImport(db: DbClient, row: ImportRow): Promise<ImportRo
   const recordedItems = recorded.size ? JSON.stringify([...recorded].sort((a, b) => a - b)) : null;
   // Why songs failed, kept from the downloader's job (which it deletes after 14 days); new ones go in the error log.
   const failedItems = items.filter((i) => i.state === "failed");
-  const failures: ImportFailure[] = failedItems.map((i) => ({ index: i.index, song: itemName(i).slice(0, 200), reason: (i.error || "No reason given by the downloader").slice(0, 500) }));
+  const failures: ImportFailure[] = failedItems.map((i) => ({ index: i.index, song: itemName(i).slice(0, 200), reason: (i.error || "No reason given by the downloader").slice(0, 3000) }));
   const knownFailures = new Set(parseFailures(row.failures).map((f) => f.index));
   for (const f of failures) if (!knownFailures.has(f.index)) await logRadioError(db, "import", `${f.song}: ${f.reason}`, row.url, row.id);
   if (job.error && job.error !== row.error) await logRadioError(db, "import", job.error, row.url, row.id);
