@@ -58,6 +58,8 @@ html:has(.fp:not(.fp-lite)), html:has(.fp:not(.fp-lite)) body { background: #161
 .fp .btn.ghost { color: var(--text-2); padding: 0 14px; }
 .fp .btn.ghost:hover { color: var(--text); }
 .fp .btn.lg { height: 52px; padding: 0 28px; font-size: 16px; }
+.fp .btn.fixw { min-width: 148px; justify-content: center; }
+.fp .btn.fixw:not(.lg) { min-width: 116px; }
 .fp .btn.sm { height: 36px; padding: 0 16px; font-size: 14px; }
 .fp .ib { width: 40px; height: 40px; border-radius: 999px; display: inline-grid; place-items: center; color: var(--text-2); flex: none; transition: background-color 150ms, color 150ms; }
 .fp .ib:hover { color: var(--text); background: rgba(255, 248, 230, 0.08); }

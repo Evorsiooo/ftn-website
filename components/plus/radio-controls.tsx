@@ -22,12 +22,12 @@ export function ListenButton({ big = true }: { big?: boolean }) {
     return () => clearTimeout(t);
   }, []);
   return on ? (
-    <button className={`btn main${big ? " lg" : ""}`} onClick={r.stop} aria-busy={busy}>
+    <button className={`btn main fixw${big ? " lg" : ""}`} onClick={r.stop} aria-busy={busy}>
       <I.Stop />
       Stop
     </button>
   ) : (
-    <button className={`btn main${big ? " lg" : ""}`} onClick={() => r.play()}>
+    <button className={`btn main fixw${big ? " lg" : ""}`} onClick={() => r.play()}>
       <I.Play />
       Listen
     </button>

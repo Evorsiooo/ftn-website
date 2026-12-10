@@ -260,21 +260,20 @@ export function ReplayPage({ id }: { id: string }) {
                 {r?.title ?? ""}
               </h1>
               <div className="by">{r ? dateFmt.format(new Date(r.startedAt)) : ""}</div>
-              {song && (
-                <div className="song">
-                  <I.Note />
-                  {song}
-                </div>
-              )}
+              {/* always there, so the bar and the art stay put when no song is playing */}
+              <div className="song" style={{ minHeight: 22 }}>
+                {song && <I.Note />}
+                {song}
+              </div>
             </div>
             <div className="ctrl">
               {playing ? (
-                <button className="btn main lg" onClick={player.pause}>
+                <button className="btn main lg fixw" onClick={player.pause}>
                   <I.Stop />
                   Pause
                 </button>
               ) : (
-                <button className="btn main lg" disabled={!loaded} onClick={() => void player.play(id, at >= (r?.endedAt ?? 0) - 1000 ? r!.startedAt : at)}>
+                <button className="btn main lg fixw" disabled={!loaded} onClick={() => void player.play(id, at >= (r?.endedAt ?? 0) - 1000 ? r!.startedAt : at)}>
                   <I.Play />
                   {pos > 1000 && pos < total - 1000 ? "Resume" : "Play"}
                 </button>
