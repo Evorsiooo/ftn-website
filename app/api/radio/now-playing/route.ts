@@ -14,9 +14,9 @@ export const runtime = "edge";
 
 // Every listener's player asks this every 10 s. Building the answer costs ~11 ms of CPU (settings, a
 // decrypt, the schedule and a call to Icecast), above the free plan's 10 ms limit, so the answer is
-// kept in Cloudflare's cache of the location for a few seconds and shared by everyone asking there.
+// kept in Cloudflare's cache of the location for 4 seconds and shared by everyone asking there.
 const CACHE_KEY = "https://ftn-now-playing.internal/v1";
-const CACHE_SECONDS = 8;
+const CACHE_SECONDS = 4;
 
 // Public: what is on air right now. Never exposes secure radio settings.
 export async function GET() {
