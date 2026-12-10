@@ -399,8 +399,8 @@ export async function queueSongs(db: DbClient, s: Session, user: RobloxUser, key
   const rows = unique
     .filter((k) => found.has(k) && !waiting.has(k))
     .map((songKey) => ({ id: crypto.randomUUID(), sessionId: s.id, songKey, label: `${found.get(songKey)!.title} · ${found.get(songKey)!.artist}`, position: position++, addedBy: user.id, createdAt: now }));
-  // 7 columns: 14 rows per statement (D1's 100 bound parameters)
-  for (let i = 0; i < rows.length; i += 14) await db.insert(radioStudioQueue).values(rows.slice(i, i + 14));
+  // 8 bound values per row (the 7 given plus state's default, which drizzle binds too): 12 rows = 96 of D1's 100 per statement
+  for (let i = 0; i < rows.length; i += 12) await db.insert(radioStudioQueue).values(rows.slice(i, i + 12));
   if (rows.length) await republish(db);
 }
 
