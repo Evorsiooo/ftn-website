@@ -1,6 +1,7 @@
+import { logEvent } from "@/lib/logs";
 import { and, eq, gt, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
 import type { DbClient } from "@/db";
-import { radioCollectionSongs, radioErrors, radioImports, radioPlaylists, radioPlaylistSongs, radioSongs, radioVersions } from "@/db/schema";
+import { radioCollectionSongs, radioImports, radioPlaylists, radioPlaylistSongs, radioSongs, radioVersions } from "@/db/schema";
 import { getSecureRadioSettings } from "@/lib/radio";
 import { guessTitleArtist } from "@/lib/radio/metadata";
 
@@ -480,16 +481,9 @@ export function parseRecorded(raw: string | null | undefined): Set<number> {
 
 type ImportRow = typeof radioImports.$inferSelect;
 
-/** Writes a line in the radio's error log (Library page, MCP get_error_log). Never throws. */
-export async function logRadioError(db: DbClient, area: string, message: string, detail?: string | null, importId?: string | null) {
-  try {
-    await db.insert(radioErrors).values({ id: crypto.randomUUID(), area, message: message.slice(0, 3000), detail: detail ? detail.slice(0, 1500) : null, importId: importId ?? null, createdAt: new Date() });
-    // keep only the last 200 (walks the created_at index, reads at most 201 rows)
-    await db.run(sql`DELETE FROM radio_errors WHERE id IN (SELECT id FROM radio_errors ORDER BY created_at DESC LIMIT -1 OFFSET 200)`);
-  } catch (err) {
-    console.error("Could not write the radio error log", err);
-  }
-}
+/** Writes a line in the site's error log (Admin > Logs). Never throws. */
+export const logRadioError = (db: DbClient, area: string, message: string, detail?: string | null, importId?: string | null) =>
+  logEvent(db, { area: area === "sync" ? "sync" : "import", message, detail, importId });
 
 export interface ImportFailure {
   index: number;

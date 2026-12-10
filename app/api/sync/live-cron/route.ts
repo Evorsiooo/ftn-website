@@ -9,6 +9,7 @@ import { refreshAnalysisIndex } from "@/lib/radio/analysis-index";
 import { radioBucket } from "@/lib/radio/store";
 import { publishProgram } from "@/lib/radio/program";
 import { tidy } from "@/lib/radio/studio";
+import { logEvent } from "@/lib/logs";
 
 export const runtime = "edge";
 
@@ -81,6 +82,10 @@ export async function POST(request: NextRequest) {
     }
   } catch (err: any) {
     out.radioAnalysisIndexError = err?.message || "Analysis index failed";
+  }
+  // failures of the every-minute jobs go in Admin > Logs (the same failure repeats as one line with a count)
+  for (const [key, value] of Object.entries(out)) {
+    if (key.endsWith("Error") && typeof value === "string") await logEvent(db, { area: "sync", message: `${key.slice(0, -5)}: ${value}` });
   }
   return NextResponse.json(out);
 }

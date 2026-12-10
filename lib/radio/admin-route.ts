@@ -3,6 +3,7 @@ import { getDb, type DbClient } from "@/db";
 import { requireStaff } from "@/lib/admin-auth";
 import type { RobloxUser } from "@/lib/auth";
 import { canManageRadio } from "@/lib/rbac";
+import { logEvent } from "@/lib/logs";
 import { DownloaderError } from "./library";
 import { StudioError } from "./studio";
 
@@ -18,6 +19,9 @@ export async function radioAdmin(request: NextRequest): Promise<{ user: RobloxUs
 export function failure(err: unknown, fallback: string) {
   if (err instanceof DownloaderError) return NextResponse.json({ error: err.message }, { status: err.status });
   console.error(fallback, err);
+  // kept in Admin > Logs too (fire and forget: a log must never slow or fail the answer)
+  const d1 = (process.env as any).DB as D1Database | undefined;
+  if (d1) void logEvent(getDb(d1), { area: "route", message: `${fallback}: ${(err as any)?.message || "unknown error"}` });
   return NextResponse.json({ error: fallback }, { status: 500 });
 }
 

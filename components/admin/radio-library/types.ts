@@ -1,3 +1,4 @@
+import { reportClientError } from "@/lib/client-log";
 /** Shapes the Library page gets from /api/admin/radio/*. */
 
 /** Song files are public on the ftn-radio bucket's own domain (no Worker request per play). */
@@ -127,15 +128,11 @@ export function duration(sec: number | undefined | null): string {
 export async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers || {}) } });
   const body = (await res.json().catch(() => ({}))) as any;
-  if (!res.ok) throw new Error(body?.error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const message = body?.error || `Request failed (${res.status})`;
+    // server errors (not "forbidden" or "not found" answers) also go to Admin > Logs
+    if (res.status >= 500) reportClientError("library", `${init?.method || "GET"} ${url.split("?")[0]}: ${message}`);
+    throw new Error(message);
+  }
   return body as T;
-}
-
-export interface RadioErrorLine {
-  id: string;
-  area: string;
-  message: string;
-  detail: string | null;
-  importId: string | null;
-  createdAt: string;
 }
