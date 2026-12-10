@@ -19,6 +19,8 @@ export const MB_GAP_MS = 1100;
 /** The pace after a "slow down" answer: one request every 2 seconds. */
 const SLOW_GAP_MS = 2000;
 const MAX_GENRES = 5;
+/** Retries of one request after a 503 (waits of 2, 4, 8, 16, 30, 30 seconds: about 90 seconds in all). */
+const RETRIES = 6;
 
 export class MusicBrainzBusy extends Error {}
 
@@ -55,27 +57,39 @@ export function mbGate(headers: Record<string, string> = {}) {
   // after MusicBrainz has said "slow down" once, this gate keeps a slower pace for the rest of the run
   let gap = MB_GAP_MS;
   let chain: Promise<unknown> = Promise.resolve();
+  // answers already received this run: when a song is retried after a busy spell it carries on from the
+  // request that failed instead of asking again for the ones that went through
+  const cache = new Map<string, unknown>();
   return function get<T>(path: string, stop: { current: boolean }): Promise<T | null> {
+    if (cache.has(path)) return Promise.resolve(cache.get(path) as T | null);
     const run = chain.then(async () => {
-      // 503 is MusicBrainz saying "slow down" (it also happens when the whole service is busy): wait 2, 4,
-      // then 8 seconds and ask again; after that the caller pauses the run for a minute
+      // 503 is MusicBrainz saying "slow down" or "the server is busy" (its answer says which; the busy kind
+      // comes in spells of seconds to minutes). Its Retry-After is only 1 second, so on its own it would have us
+      // knock again every second all through the spell: wait at least 2, 4, 8, 16, 30 seconds instead.
       for (let attempt = 0; ; attempt++) {
         const wait = last + gap - Date.now();
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
         last = Date.now();
         if (stop.current) return null;
-        const res = await fetch(`${MB}${path}${path.includes("?") ? "&" : "?"}fmt=json`, { headers: { Accept: "application/json", ...headers }, signal: AbortSignal.timeout(15_000) });
-        if (res.status === 503 || res.status === 429) {
+        let res: Response | null = null;
+        try {
+          res = await fetch(`${MB}${path}${path.includes("?") ? "&" : "?"}fmt=json`, { headers: { Accept: "application/json", ...headers }, signal: AbortSignal.timeout(15_000) });
+        } catch {
+          // MusicBrainz's 503 carries no CORS header, so a browser reports it as a failed request, not a 503
+        }
+        if (!res || res.status === 503 || res.status === 429) {
           gap = SLOW_GAP_MS;
-          if (attempt >= 3) throw new MusicBrainzBusy(`MusicBrainz ${res.status}`);
-          // its Retry-After (seconds) when it gives one, else 2, 4, 8 seconds
-          const after = Number(res.headers.get("Retry-After"));
-          const pause = Number.isFinite(after) && after > 0 ? Math.min(after, 120) * 1000 : 1000 * 2 ** (attempt + 1);
+          if (attempt >= RETRIES) throw new MusicBrainzBusy(`MusicBrainz ${res?.status ?? "didn't answer"}`);
+          const after = Number(res?.headers.get("Retry-After"));
+          const backoff = Math.min(30, 2 ** (attempt + 1)) * 1000;
+          const pause = Math.max(backoff, Number.isFinite(after) && after > 0 ? Math.min(after, 120) * 1000 : 0);
           last = Date.now() + pause - gap;
           continue;
         }
         if (!res.ok) return null;
-        return (await res.json().catch(() => null)) as T | null;
+        const json = (await res.json().catch(() => null)) as T | null;
+        cache.set(path, json);
+        return json;
       }
     });
     chain = run.catch(() => undefined);
