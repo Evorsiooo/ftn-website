@@ -580,15 +580,21 @@ export const radioImports = sqliteTable("radio_imports", {
   index("radio_imports_review_idx").on(t.id).where(sql`review LIKE '%"open":[{%'`),
 ]);
 
-// Migration 0041: the radio's error log (a song that failed to download, a downloader that couldn't be reached).
-export const radioErrors = sqliteTable("radio_errors", {
+// Migrations 0041/0042: the site's error log (Admin > Logs). Capped at 1000 lines and 30 days; the same failure
+// within 10 minutes is one line with a count (fingerprint). area: download, import, studio, library, radio, route, sync, client.
+export const siteLogs = sqliteTable("site_logs", {
   id: text("id").primaryKey(),
   area: text("area").notNull(),
+  level: text("level", { enum: ["error", "warning"] }).notNull().default("error"),
   message: text("message").notNull(),
   detail: text("detail"),
   importId: text("import_id"),
+  userId: text("user_id"),
+  count: integer("count").notNull().default(1),
+  fingerprint: text("fingerprint"),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-}, (t) => [index("radio_errors_created_idx").on(t.createdAt)]);
+  lastAt: integer("last_at", { mode: "timestamp" }),
+}, (t) => [index("site_logs_last_idx").on(t.lastAt), index("site_logs_fp_idx").on(t.fingerprint, t.lastAt), index("radio_errors_created_idx").on(t.createdAt)]);
 
 // A broadcaster's collection (migration 0039): songs they added, to queue from in the Studio. Private to them.
 export const radioCollectionSongs = sqliteTable("radio_collection_songs", {

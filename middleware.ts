@@ -28,7 +28,7 @@ const AUDITED_PUBLIC = [/^\/api\/articles(\/|$)/, /^\/api\/sports\//, /^\/api\/u
 // is logged as sent: whether it then succeeded isn't known here. AI actions are logged by the MCP
 // server instead (they never pass through here). Left out: the live Studio (several calls a second
 // while on air), chunked video uploads, readers' comments, and the AI page that logs itself.
-const NOT_AUDITED = [/^\/api\/admin\/radio\/studio/, /^\/api\/admin\/posts\/media/, /^\/api\/articles\/[^/]+\/comments/, /^\/api\/admin\/ai(\/|$)/];
+const NOT_AUDITED = [/^\/api\/admin\/radio\/studio/, /^\/api\/admin\/logs\/report/, /^\/api\/admin\/posts\/media/, /^\/api\/articles\/[^/]+\/comments/, /^\/api\/admin\/ai(\/|$)/];
 
 export async function middleware(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;

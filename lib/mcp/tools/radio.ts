@@ -7,7 +7,7 @@ import * as studioRoute from "@/app/api/admin/radio/studio/route";
 import * as songsRoute from "@/app/api/admin/radio/songs/route";
 import * as songRoute from "@/app/api/admin/radio/songs/[id]/route";
 import * as importsRoute from "@/app/api/admin/radio/imports/route";
-import * as errorsRoute from "@/app/api/admin/radio/errors/route";
+import * as logsRoute from "@/app/api/admin/logs/route";
 import * as retryRoute from "@/app/api/admin/radio/imports/[id]/retry/route";
 import * as importRoute from "@/app/api/admin/radio/imports/[id]/route";
 import * as reviewRoute from "@/app/api/admin/radio/imports/[id]/review/route";
@@ -390,11 +390,11 @@ export const radioTools: ToolDef[] = [
   },
   {
     name: "get_error_log",
-    title: "The radio's error log",
-    description: "The last 100 radio errors, newest first: why a song failed to download (the downloader's own reason), and a downloader that couldn't be reached. list_imports also shows each import's failures.",
-    input: {},
+    title: "The site's error log",
+    description: "The last 100 lines of Admin > Logs, newest first: why a song failed to download (the downloader's own reason), server errors, errors the Studio and Library pages caught, and failed every-minute sync jobs. A repeated failure is one line with a count. list_imports also shows each import's failures; get_audit_log is the activity tab.",
+    input: { area: S.enum(["download", "import", "studio", "library", "radio", "route", "sync", "client"], "Only this area") },
     kind: "read",
-    run: (ctx) => ctx.call(errorsRoute.GET, { path: "/api/admin/radio/errors" }),
+    run: (ctx, a) => ctx.call(logsRoute.GET, { path: "/api/admin/logs", query: a.area ? { area: a.area } : {} }),
   },
   {
     name: "retry_import",

@@ -2,6 +2,7 @@
 // The Studio (Broadcast role): run a show from the browser. Talk on air, queue songs (by link or
 // from the library), pause the music, open calling in and bring callers on, and let other
 // broadcasters join. Listeners' browsers do the playing and mixing; only voices go live.
+import { reportClientError } from "@/lib/client-log";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Copy, Mic, MicOff, Music, Pause, Play, SkipForward, Trash2, X } from "lucide-react";
@@ -38,7 +39,11 @@ type Show = { id: string; name: string };
 async function call<T = any>(url: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url, init);
   const d: any = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d?.error || `HTTP ${r.status}`);
+  if (!r.ok) {
+    // server errors, "forbidden" and "not found" answers go to Admin > Logs (409 and 429 are normal Studio answers)
+    if (r.status >= 500 || r.status === 403 || r.status === 404) reportClientError("studio", `Studio: ${init?.method || "GET"} ${url.split("?")[0]} answered ${r.status}${d?.error ? `: ${d.error}` : ""}`);
+    throw new Error(d?.error || `HTTP ${r.status}`);
+  }
   return d as T;
 }
 const post = (body: Record<string, unknown>) => call("/api/admin/radio/studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

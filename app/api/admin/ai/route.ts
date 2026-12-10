@@ -1,23 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { aiImageRequests, auditLog, oauthGrants, users } from "@/db/schema";
+import { aiImageRequests, oauthGrants, users } from "@/db/schema";
 import { requireStaff } from "@/lib/admin-auth";
 import { writeAudit } from "@/lib/audit";
 import { canUseAi, mcpResource, siteOrigin } from "@/lib/mcp/oauth";
 
 export const runtime = "edge";
 
-// Settings > AI access: the MCP address, connected AI apps, images an AI is waiting for, audit log.
+// Settings > AI access: the MCP address, connected AI apps, images an AI is waiting for. (The audit log is in Admin > Logs.)
 export async function GET(request: NextRequest) {
   const auth = await requireStaff(request, canUseAi, "Forbidden: Site Administrator role required");
   if ("error" in auth) return auth.error;
   const d1 = (process.env as any).DB as D1Database;
   if (!d1) return NextResponse.json({ error: "Database unavailable" }, { status: 500 });
   const db = getDb(d1);
-  const via = request.nextUrl.searchParams.get("via");
   const now = new Date();
-  const [grants, pending, audit] = await Promise.all([
+  const [grants, pending] = await Promise.all([
     db
       .select({ grant: oauthGrants, username: users.robloxUsername, displayName: users.displayName })
       .from(oauthGrants)
@@ -29,12 +28,6 @@ export async function GET(request: NextRequest) {
       .from(aiImageRequests)
       .where(and(eq(aiImageRequests.userId, auth.user.id), eq(aiImageRequests.status, "pending"), gt(aiImageRequests.expiresAt, now)))
       .orderBy(desc(aiImageRequests.createdAt)),
-    db
-      .select()
-      .from(auditLog)
-      .where(via === "ai" || via === "web" ? eq(auditLog.via, via) : undefined)
-      .orderBy(desc(auditLog.at))
-      .limit(200),
   ]);
   return NextResponse.json({
     mcpUrl: mcpResource(siteOrigin(request)),
@@ -48,7 +41,6 @@ export async function GET(request: NextRequest) {
       lastUsedAt: grant.lastUsedAt,
     })),
     pending: pending.map((p) => ({ id: p.id, app: p.clientName, summary: p.note || "An image", createdAt: p.createdAt, expiresAt: p.expiresAt })),
-    audit: audit.map((a) => ({ id: a.id, at: a.at, who: a.actorLabel, via: a.via, action: a.action, summary: a.summary, status: a.status })),
   });
 }
 

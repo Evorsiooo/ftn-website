@@ -1,6 +1,7 @@
 "use client";
 // The Studio's right-hand music column: the broadcaster's own collection (grouped by the playlists they
 // imported) or the AutoDJ's library, searchable, and a link box that downloads a song into the collection.
+import { reportClientError } from "@/lib/client-log";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ListPlus, Plus, Search } from "lucide-react";
 import { Seg } from "@/components/admin/ui";
@@ -18,7 +19,10 @@ const fmtCount = new Intl.NumberFormat();
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(url);
   const d: any = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d?.error || `HTTP ${r.status}`);
+  if (!r.ok) {
+    reportClientError("studio", `Music panel: GET ${url.split("?")[0]} answered ${r.status}${d?.error ? `: ${d.error}` : ""}`);
+    throw new Error(d?.error || `HTTP ${r.status}`);
+  }
   return d as T;
 }
 

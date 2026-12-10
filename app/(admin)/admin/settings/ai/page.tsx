@@ -6,7 +6,7 @@ import { Check, Copy } from "lucide-react";
 import { confirmDialog } from "@/components/gs/dialogs";
 import { SETTINGS_PAGES } from "@/components/gs/admin-nav";
 import { AdminAuthGuard } from "@/components/admin/admin-auth-guard";
-import { Body, Loading, PageBar, Pill, Screen, Section, Seg, ago, formatWhen } from "@/components/admin/ui";
+import { Body, Loading, PageBar, Pill, Screen, Section, ago, formatWhen } from "@/components/admin/ui";
 import { cn } from "@/lib/utils";
 
 const canUseAi = (roles: string[] = []) => roles.includes("site_admin");
@@ -15,16 +15,7 @@ interface Overview {
   mcpUrl: string;
   connections: { id: string; app: string; username: string; displayName: string; mine: boolean; createdAt: string; lastUsedAt: string | null }[];
   pending: { id: string; app: string; summary: string; createdAt: string; expiresAt: string }[];
-  audit: { id: number; at: string; who: string; via: "web" | "ai"; action: string; summary: string | null; status: string }[];
 }
-
-const STATUS: Record<string, { tone: "green" | "red" | "amber" | "grey"; label: string }> = {
-  ok: { tone: "green", label: "Done" },
-  error: { tone: "red", label: "Failed" },
-  pending: { tone: "amber", label: "Waiting" },
-  cancelled: { tone: "grey", label: "Cancelled" },
-  sent: { tone: "grey", label: "Sent" },
-};
 
 function CopyField({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
@@ -53,11 +44,10 @@ export default function AiAccessPage() {
   const meta = SETTINGS_PAGES.find((p) => p.key === "ai")!;
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState<"all" | "ai" | "web">("all");
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/admin/ai${filter === "all" ? "" : `?via=${filter}`}`, { cache: "no-store" });
+      const res = await fetch("/api/admin/ai", { cache: "no-store" });
       const json = (await res.json()) as any;
       if (!res.ok) throw new Error(json.error || "Couldn't load");
       setData(json);
@@ -65,7 +55,7 @@ export default function AiAccessPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load");
     }
-  }, [filter]);
+  }, []);
   useEffect(() => {
     load();
   }, [load]);
@@ -129,7 +119,7 @@ export default function AiAccessPage() {
                         </li>
                       </ul>
                       <p className="help">
-                        The app sends you to an FTN page to sign in and click Allow. What it publishes shows your name; this log shows it as
+                        The app sends you to an FTN page to sign in and click Allow. What it publishes shows your name; the Activity tab of Logs (under Site) shows it as
                         &ldquo;your username&rsquo;s Claude&rdquo;. Deleting, publishing to Discord, roles and settings are marked as risky, so the app
                         asks you before running them (you can change that per tool in the app&rsquo;s connector settings).
                       </p>
@@ -175,45 +165,6 @@ export default function AiAccessPage() {
                               </button>
                             </div>
                           ))}
-                        </div>
-                      )}
-                    </Section>
-
-                    <Section
-                      title="Audit log"
-                      desc="Admin actions by people and AIs, newest first. Website actions show what was sent, not whether it worked."
-                      aside={
-                        <Seg
-                          value={filter}
-                          onChange={setFilter}
-                          options={[
-                            { value: "all", label: "All" },
-                            { value: "ai", label: "AI" },
-                            { value: "web", label: "People" },
-                          ]}
-                        />
-                      }
-                    >
-                      {data.audit.length === 0 ? (
-                        <div className="rows">
-                          <div className="r muted">Nothing yet.</div>
-                        </div>
-                      ) : (
-                        <div className="rows">
-                          {data.audit.map((a) => {
-                            const s = STATUS[a.status] || STATUS.sent;
-                            return (
-                              <div key={a.id} className="r">
-                                <div className="grow">
-                                  <div className="trunc">{a.summary || a.action}</div>
-                                  <div className="t12 muted trunc">
-                                    {a.who} · {formatWhen(a.at)}
-                                  </div>
-                                </div>
-                                <Pill tone={s.tone}>{s.label}</Pill>
-                              </div>
-                            );
-                          })}
                         </div>
                       )}
                     </Section>

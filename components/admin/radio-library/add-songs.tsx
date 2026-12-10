@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, ExternalLink, Search } from "lucide-react";
 import { confirmDialog, toast } from "@/components/gs/dialogs";
-import { api, duration, FINAL, type Import, type RadioErrorLine, type Review } from "./types";
+import { api, duration, FINAL, type Import, type Review } from "./types";
 
 const STATE_LABEL: Record<string, string> = {
   queued: "Waiting",
@@ -121,17 +121,6 @@ export function AddSongs({ imports, onChange }: { imports: Import[]; onChange: (
     }
   };
 
-  const [log, setLog] = useState<RadioErrorLine[] | null>(null);
-  const [logOpen, setLogOpen] = useState(false);
-  useEffect(() => {
-    if (!logOpen) return;
-    let live = true;
-    api<{ errors: RadioErrorLine[] }>("/api/admin/radio/errors").then((d) => live && setLog(d.errors), () => live && setLog([]));
-    return () => {
-      live = false;
-    };
-  }, [logOpen, imports]);
-
   const running = imports.filter((i) => !FINAL.includes(i.state));
   const recent = imports.filter((i) => FINAL.includes(i.state));
   const shown = [...running, ...(showAll ? recent : recent.slice(0, 3))];
@@ -215,7 +204,7 @@ export function AddSongs({ imports, onChange }: { imports: Import[]; onChange: (
                             {f.song}: {f.reason}
                           </li>
                         ))}
-                        {i.failures.length > 5 && <li>and {i.failures.length - 5} more (see the error log below)</li>}
+                        {i.failures.length > 5 && <li>and {i.failures.length - 5} more (see Logs under Site)</li>}
                       </ul>
                     )}
                     {live && total > 0 && (
@@ -245,29 +234,6 @@ export function AddSongs({ imports, onChange }: { imports: Import[]; onChange: (
           )}
         </section>
       )}
-
-      <section className="todo">
-        <button type="button" className="btn sm ghost" onClick={() => setLogOpen((v) => !v)}>
-          {logOpen ? "Hide error log" : "Show error log"}
-        </button>
-        {logOpen && (
-          <div className="rows" style={{ marginTop: 6 }}>
-            {log === null && <div className="t12 muted">Loading…</div>}
-            {log?.length === 0 && <div className="t12 muted">No errors logged.</div>}
-            {log?.map((e) => (
-              <div key={e.id} className="r">
-                <div className="grow">
-                  <div className="t12">{e.message}</div>
-                  <div className="t12 muted trunc">
-                    {new Date(e.createdAt).toLocaleString()} · {e.area}
-                    {e.detail ? ` · ${e.detail}` : ""}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }
