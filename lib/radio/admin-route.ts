@@ -16,13 +16,21 @@ export async function radioAdmin(request: NextRequest): Promise<{ user: RobloxUs
   return { user: auth.user, db: getDb(d1) };
 }
 
-export function failure(err: unknown, fallback: string) {
+export async function failure(err: unknown, fallback: string) {
   if (err instanceof DownloaderError) return NextResponse.json({ error: err.message }, { status: err.status });
   console.error(fallback, err);
-  // kept in Admin > Logs too (fire and forget: a log must never slow or fail the answer)
+  const reason = String((err as any)?.message || "unknown error").slice(0, 300);
+  // kept in Admin > Logs (awaited: a write started after the answer is sent can be cut off)
   const d1 = (process.env as any).DB as D1Database | undefined;
-  if (d1) void logEvent(getDb(d1), { area: "route", message: `${fallback}: ${(err as any)?.message || "unknown error"}` });
-  return NextResponse.json({ error: fallback }, { status: 500 });
+  if (d1) await logEvent(getDb(d1), { area: "route", message: `${fallback}: ${reason}` });
+  // staff-only routes: the real reason is shown, not just the fallback
+  return NextResponse.json({ error: `${fallback}: ${reason}` }, { status: 500 });
+}
+
+/** A StudioError's message and status, or a generic failure. */
+export async function studioFailure(err: unknown, fallback: string) {
+  if (err instanceof StudioError) return NextResponse.json({ error: err.message }, { status: err.status });
+  return failure(err, fallback);
 }
 
 /** Any signed-in user (Roblox), with the database, or a ready-made error response. */
@@ -34,8 +42,4 @@ export async function radioUser(request: NextRequest): Promise<{ user: RobloxUse
   return { user: auth.user, db: getDb(d1) };
 }
 
-/** A StudioError's message and status, or a generic failure. */
-export function studioFailure(err: unknown, fallback: string) {
-  if (err instanceof StudioError) return NextResponse.json({ error: err.message }, { status: err.status });
-  return failure(err, fallback);
-}
+
