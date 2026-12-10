@@ -12,8 +12,31 @@ import { loadShowsAndBroadcasts, resolveCurrentAndNext } from "@/lib/schedule";
 
 export const runtime = "edge";
 
+// Every listener's player asks this every 10 s. Building the answer costs ~11 ms of CPU (settings, a
+// decrypt, the schedule and a call to Icecast), above the free plan's 10 ms limit, so the answer is
+// kept in Cloudflare's cache of the location for a few seconds and shared by everyone asking there.
+const CACHE_KEY = "https://ftn-now-playing.internal/v1";
+const CACHE_SECONDS = 8;
+
 // Public: what is on air right now. Never exposes secure radio settings.
 export async function GET() {
+  const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+  if (cache) {
+    const hit = await cache.match(CACHE_KEY).catch(() => undefined);
+    if (hit) return new Response(hit.body, hit);
+  }
+  const res = await build();
+  if (cache && res.ok && res.headers.get("x-ftn-np") === "full") {
+    res.headers.delete("x-ftn-np");
+    const stored = new Response(res.clone().body, res);
+    stored.headers.set("Cache-Control", `public, max-age=${CACHE_SECONDS}`);
+    await cache.put(CACHE_KEY, stored).catch(() => {});
+  }
+  res.headers.delete("x-ftn-np");
+  return res;
+}
+
+async function build(): Promise<Response> {
   const empty = {
     online: false,
     stationName: "FTN Radio",
@@ -78,7 +101,7 @@ export async function GET() {
         currentShow: mapOcc(current),
         nextShow: mapOcc(next),
       },
-      { headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=10" } }
+      { headers: { "Cache-Control": "public, s-maxage=5, stale-while-revalidate=10", "x-ftn-np": "full" } }
     );
   } catch (err) {
     console.error("now-playing error:", err);
