@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { desc, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { radioSongs, radioVersions } from "@/db/schema";
 import { radioAdmin } from "@/lib/radio/admin-route";
 
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
       createdAt: radioSongs.createdAt,
     })
     .from(radioSongs)
-    .where(changedSince ? gte(radioSongs.updatedAt, changedSince) : undefined)
+    .where(and(isNull(radioSongs.deletedAt), changedSince ? gte(radioSongs.updatedAt, changedSince) : undefined))
     .orderBy(desc(radioSongs.createdAt));
   return NextResponse.json({ songs, at }, { headers: changedSince ? { "Cache-Control": "private, no-store" } : headers });
 }

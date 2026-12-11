@@ -8,6 +8,7 @@ import { runAlbumAudioCheck } from "@/lib/radio/album-audio";
 import { refreshAnalysisIndex } from "@/lib/radio/analysis-index";
 import { radioBucket } from "@/lib/radio/store";
 import { publishProgram } from "@/lib/radio/program";
+import { purgeExpired } from "@/lib/radio/trash";
 import { tidy } from "@/lib/radio/studio";
 import { logEvent } from "@/lib/logs";
 
@@ -82,6 +83,15 @@ export async function POST(request: NextRequest) {
     }
   } catch (err: any) {
     out.radioAnalysisIndexError = err?.message || "Analysis index failed";
+  }
+  // The Trash: songs and replays past the retention period are removed for real, a few per run, every 5 minutes.
+  if (new Date().getUTCMinutes() % 5 === 0) {
+    try {
+      const purged = await purgeExpired(db);
+      if (purged.songs || purged.replays) out.radioTrash = purged;
+    } catch (err: any) {
+      out.radioTrashError = err?.message || "Trash purge failed";
+    }
   }
   // failures of the every-minute jobs go in Admin > Logs (the same failure repeats as one line with a count)
   for (const [key, value] of Object.entries(out)) {

@@ -623,7 +623,7 @@ export default function StudioPage() {
 
 function Replays({ scope, shown, reload }: { scope: { title: string } | null; shown: Replay[]; reload: () => void }) {
   const remove = async (r: Replay) => {
-    if (!(await confirmDialog(`Delete the replay of ${r.title} for good?`, { ok: "Delete", danger: true }))) return;
+    if (!(await confirmDialog(`Move the replay of ${r.title} to the Trash? It leaves FTN+. You can restore it from the Trash (Site > Trash) until it is removed for good.`, { ok: "Move to Trash", danger: true }))) return;
     await call(`/api/admin/radio/replays/${r.id}`, { method: "DELETE" }).catch(() => {});
     reload();
   };
@@ -631,6 +631,9 @@ function Replays({ scope, shown, reload }: { scope: { title: string } | null; sh
     <section className="todo">
       <h2>
         {scope ? `Past episodes of ${scope.title}` : "Replays"} <span className="c">{shown.length || ""}</span>
+        <Link href="/admin/trash" className="btn sm ghost" style={{ marginLeft: 8 }}>
+          <Trash2 className="ic-sm" /> Trash
+        </Link>
       </h2>
       {shown.length === 0 ? (
         <div className="rows">

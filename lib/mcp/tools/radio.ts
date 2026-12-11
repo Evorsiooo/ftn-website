@@ -18,6 +18,7 @@ import * as resyncRoute from "@/app/api/admin/radio/playlists/[id]/resync/route"
 import * as ratingsRoute from "@/app/api/admin/radio/ratings/route";
 import * as reportsRoute from "@/app/api/admin/radio/reports/route";
 import * as replaysRoute from "@/app/api/admin/radio/replays/route";
+import * as trashRoute from "@/app/api/admin/radio/trash/route";
 import * as replayRoute from "@/app/api/admin/radio/replays/[id]/route";
 import * as prepareRoute from "@/app/api/admin/radio/prepare/route";
 import * as collectionsRoute from "@/app/api/admin/radio/collections/route";
@@ -526,12 +527,12 @@ export const radioTools: ToolDef[] = [
   {
     name: "delete_song",
     title: "Delete a song",
-    description: "Deletes a song and its file for good (archive it with update_song to only stop it playing).",
+    description: "Moves a song to the Trash: it stops playing and leaves the library, playlists and search, but can be brought back with restore_song until the Trash retention period ends (see list_trash), then it is removed for good with its file.",
     input: { id: S.str("The song's id") },
     required: ["id"],
     kind: "danger",
     refs: { id: "song" },
-    summary: (a) => `Delete song ${a.id} and its file`,
+    summary: (a) => `Move song ${a.id} to the Trash`,
     run: (ctx, a) => ctx.call(songRoute.DELETE, { method: "DELETE", path: `/api/admin/radio/songs/${a.id}`, params: { id: a.id } }),
   },
   {
@@ -679,12 +680,63 @@ export const radioTools: ToolDef[] = [
   {
     name: "delete_replay",
     title: "Delete a replay",
-    description: "Deletes a replay and its recording.",
+    description: "Moves a replay to the Trash: it disappears from FTN+ but can be brought back with restore_replay until the Trash retention period ends (see list_trash), then it is removed for good with its recording.",
     input: { id: S.str("The replay's id") },
     required: ["id"],
     kind: "danger",
     refs: { id: "replay" },
-    summary: (a) => `Delete replay ${a.id}`,
+    summary: (a) => `Move replay ${a.id} to the Trash`,
     run: (ctx, a) => ctx.call(replayRoute.DELETE, { method: "DELETE", path: `/api/admin/radio/replays/${a.id}`, params: { id: a.id } }),
+  },
+  // ── the Trash ──
+  {
+    name: "list_trash",
+    title: "Show the Trash",
+    description: "Deleted songs and replays waiting in the Trash, when each was deleted, the size of the trashed song files, and how many days the Trash keeps items before removing them for good.",
+    input: {},
+    kind: "read",
+    run: (ctx) => ctx.call(trashRoute.GET, { path: "/api/admin/radio/trash" }),
+  },
+  {
+    name: "restore_song",
+    title: "Restore a song from the Trash",
+    description: "Brings a trashed song back to the library, its playlists and the AutoDJ (ids from list_trash).",
+    input: { id: S.str("The song's id") },
+    required: ["id"],
+    kind: "write",
+    refs: { id: "song" },
+    summary: (a) => `Restore song ${a.id} from the Trash`,
+    run: (ctx, a) => ctx.call(trashRoute.POST, { method: "POST", path: "/api/admin/radio/trash", body: { action: "restore", type: "song", id: a.id } }),
+  },
+  {
+    name: "restore_replay",
+    title: "Restore a replay from the Trash",
+    description: "Brings a trashed replay back to FTN+ (ids from list_trash).",
+    input: { id: S.str("The replay's id") },
+    required: ["id"],
+    kind: "write",
+    refs: { id: "replay" },
+    summary: (a) => `Restore replay ${a.id} from the Trash`,
+    run: (ctx, a) => ctx.call(trashRoute.POST, { method: "POST", path: "/api/admin/radio/trash", body: { action: "restore", type: "replay", id: a.id } }),
+  },
+  {
+    name: "delete_forever",
+    title: "Delete a trashed item for good",
+    description: "Removes a song or replay that is in the Trash for good, with its files. It cannot be undone.",
+    input: { type: S.enum(["song", "replay"], "What it is"), id: S.str("Its id (from list_trash)") },
+    required: ["type", "id"],
+    kind: "danger",
+    summary: (a) => `Delete ${a.type} ${a.id} from the Trash for good`,
+    run: (ctx, a) => ctx.call(trashRoute.POST, { method: "POST", path: "/api/admin/radio/trash", body: { action: "purge", type: a.type, id: a.id } }),
+  },
+  {
+    name: "set_trash_retention",
+    title: "Set how long the Trash keeps items",
+    description: "Sets the number of days (1 to 365) trashed songs and replays are kept before they are removed for good. The default is 30.",
+    input: { days: S.int("Days to keep trashed items") },
+    required: ["days"],
+    kind: "danger",
+    summary: (a) => `Keep trashed items for ${a.days} days`,
+    run: (ctx, a) => ctx.call(trashRoute.POST, { method: "POST", path: "/api/admin/radio/trash", body: { retentionDays: a.days } }),
   },
 ];

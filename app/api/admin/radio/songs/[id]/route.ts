@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { radioSongs } from "@/db/schema";
 import { failure, radioAdmin } from "@/lib/radio/admin-route";
-import { isLinedUp, radioBucket } from "@/lib/radio/library";
+import { trashSong } from "@/lib/radio/trash";
 import { isLyricsOffset, isLyricsSource } from "@/lib/radio/lyrics-choice";
 import { parseSpotifyTrack } from "@/lib/radio/song-links";
 
@@ -105,25 +105,14 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 }
 
-// Delete for real: the library row, its playlist entries, and its files in R2.
+// Move to the Trash: the song is archived and kept (file, playlists, collections) until the retention period ends.
 export async function DELETE(request: NextRequest, { params }: Params) {
   const ctx = await radioAdmin(request);
   if ("error" in ctx) return ctx.error;
   const { id } = await params;
-  const bucket = radioBucket();
-  if (!bucket) return NextResponse.json({ error: "Radio storage unavailable" }, { status: 503 });
   try {
-    const [song] = await ctx.db.select().from(radioSongs).where(eq(radioSongs.id, id));
-    if (!song) return NextResponse.json({ error: "Song not found" }, { status: 404 });
-    if (await isLinedUp(bucket, song.r2Key)) {
-      return NextResponse.json(
-        { error: "This song is playing or lined up on the radio. Archive it now and delete it once it has played." },
-        { status: 409 }
-      );
-    }
-    await bucket.delete([song.r2Key, ...(song.metaKey ? [song.metaKey] : [])]);
-    await ctx.db.delete(radioSongs).where(eq(radioSongs.id, id));
-    return NextResponse.json({ ok: true });
+    if (!(await trashSong(ctx.db, id))) return NextResponse.json({ error: "Song not found" }, { status: 404 });
+    return NextResponse.json({ ok: true, trashed: true });
   } catch (err) {
     return failure(err, "Could not delete the song");
   }

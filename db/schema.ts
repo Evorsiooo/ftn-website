@@ -493,6 +493,8 @@ export const radioSongs = sqliteTable("radio_songs", {
   genreByHand: integer("genre_by_hand", { mode: "boolean" }).notNull().default(false),
   // Played by the AutoDJ (migration 0039). False: only in the collections of the broadcasters who added it.
   autodj: integer("autodj", { mode: "boolean" }).notNull().default(true),
+  // Trash (migration 0043): when it was moved to the Trash (it is archived too). Purged for good after the retention period.
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
   addedBy: text("added_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: integer("created_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
@@ -504,6 +506,7 @@ export const radioSongs = sqliteTable("radio_songs", {
   index("radio_songs_spotify_idx").on(t.spotifyId),
   index("radio_songs_duration_idx").on(t.durationSec),
   index("radio_songs_updated_idx").on(t.updatedAt),
+  index("radio_songs_trash_idx").on(t.deletedAt).where(sql`deleted_at IS NOT NULL`),
   index("radio_songs_getting_ready_idx").on(t.createdAt).where(sql`analysed_at IS NULL OR meta_checked_at IS NULL`),
   index("radio_songs_lyrics_choice_idx").on(t.r2Key).where(sql`lyrics_source IS NOT NULL OR lyrics_offset_ms <> 0`),
 ]);
@@ -679,8 +682,10 @@ export const radioReplays = sqliteTable("radio_replays", {
   startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
   endedAt: integer("ended_at", { mode: "timestamp_ms" }),
   hidden: integer("hidden", { mode: "boolean" }).notNull().default(false),
+  // Trash (migration 0043): when it was moved to the Trash (it is hidden too). Purged for good after the retention period.
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-}, (t) => [uniqueIndex("radio_replays_airing_idx").on(t.airingKey), index("radio_replays_started_idx").on(t.startedAt)]);
+}, (t) => [uniqueIndex("radio_replays_airing_idx").on(t.airingKey), index("radio_replays_started_idx").on(t.startedAt), index("radio_replays_trash_idx").on(t.deletedAt).where(sql`deleted_at IS NOT NULL`)]);
 
 /** Radio replays saved for later (FTN+ Saved), like videos in watchlists. */
 export const radioReplaySaves = sqliteTable("radio_replay_saves", {

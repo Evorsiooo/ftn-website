@@ -493,6 +493,7 @@ function LibraryPage() {
       <Body scroll={tab === "ratings"}>
         {tab === "ratings" ? (
           <SongRatings />
+
         ) : error ? (
           <div className="empty">{error}</div>
         ) : !songs ? (

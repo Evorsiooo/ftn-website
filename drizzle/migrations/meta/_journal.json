@@ -309,6 +309,13 @@
       "when": 1796900000000,
       "tag": "0042_site_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797000000000,
+      "tag": "0043_trash",
+      "breakpoints": true
     }
   ]
 }

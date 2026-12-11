@@ -199,7 +199,7 @@ export function SongPane({
     }
   };
   const remove = async () => {
-    if (!(await confirmDialog(`Delete “${song.title}” for good? The file is removed and it leaves every playlist. This can't be undone.`, { ok: "Delete", danger: true }))) return;
+    if (!(await confirmDialog(`Move “${song.title}” to the Trash? It stops playing and leaves the library and playlists. You can restore it from Site > Trash until it is removed for good.`, { ok: "Move to Trash", danger: true }))) return;
     try {
       await api(`/api/admin/radio/songs/${song.id}`, { method: "DELETE" });
       onClose();
