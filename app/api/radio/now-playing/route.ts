@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDb } from "@/db";
 import {
+  prefetchRadioSettings,
   getPublicRadioSettings,
   getSecureRadioSettings,
   getStreamConfig,
@@ -54,6 +55,7 @@ async function build(): Promise<Response> {
 
     // The schedule is optional here: if it can't be loaded the stream still reports
     // its own online state and track, just without show info.
+    await prefetchRadioSettings(db);
     const [pub, secure, stream, data] = await Promise.all([
       getPublicRadioSettings(db),
       getSecureRadioSettings(db),
