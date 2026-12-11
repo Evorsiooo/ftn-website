@@ -4,7 +4,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { MoreHorizontal, Plus, Search } from "lucide-react";
 import { AdminAuthGuard } from "@/components/admin/admin-auth-guard";
 import { Body, PageBar, Screen, Seg, Sheet } from "@/components/admin/ui";
-import { TrashView } from "@/components/admin/radio-library/trash";
 import { SongRatings } from "@/components/admin/radio-library/ratings";
 import { canManageRadio } from "@/lib/rbac";
 import { AddSongs, ReviewMatches } from "@/components/admin/radio-library/add-songs";
@@ -22,12 +21,12 @@ import { cn } from "@/lib/utils";
 
 const n = (x: number) => x.toLocaleString("en-US");
 
-type Tab = "songs" | "playlists" | "collections" | "ratings" | "trash";
+type Tab = "songs" | "playlists" | "collections" | "ratings";
 
 function LibraryPage() {
   const router = useRouter();
   const params = useSearchParams();
-  const tab = ((["songs", "playlists", "collections", "ratings", "trash"] as const).find((t) => t === params.get("tab")) ?? "songs") as Tab;
+  const tab = ((["songs", "playlists", "collections", "ratings"] as const).find((t) => t === params.get("tab")) ?? "songs") as Tab;
   const setTab = (t: Tab) => router.replace(t === "songs" ? "/admin/radio/library" : `/admin/radio/library?tab=${t}`, { scroll: false });
 
   const [songs, setSongs] = useState<Song[] | null>(null);
@@ -319,7 +318,6 @@ function LibraryPage() {
     { value: "playlists" as const, label: "Playlists", n: playlists.length },
     { value: "collections" as const, label: "Collections", n: collectionCount ?? undefined },
     { value: "ratings" as const, label: "Ratings" },
-    { value: "trash" as const, label: "Trash" },
   ];
   const showOptions: { value: ShowFilter; label: string; n: number; always?: boolean }[] = [
     { value: "all", label: "All songs", n: counts.all, always: true },
@@ -492,11 +490,10 @@ function LibraryPage() {
           <span className="end">Library status</span>
         </button>
       )}
-      <Body scroll={tab === "ratings" || tab === "trash"}>
+      <Body scroll={tab === "ratings"}>
         {tab === "ratings" ? (
           <SongRatings />
-        ) : tab === "trash" ? (
-          <TrashView onChanged={loadLibrary} />
+
         ) : error ? (
           <div className="empty">{error}</div>
         ) : !songs ? (

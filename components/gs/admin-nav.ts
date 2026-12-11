@@ -36,6 +36,7 @@ export const ADMIN_MODULES: AdminModule[] = [
   { title: "Ads", group: "Network", description: "Advertisers, their ads, and how they perform.", href: "/admin/ads", allowed: canManageAds },
   { title: "Stats", group: "Site", description: "Radio listeners, visitors, FTN+ views, posts and ads over time.", href: "/admin/stats", allowed: canSeeStats },
   { title: "People", group: "Site", description: "Staff roles, staff accounts and muted users.", href: "/admin/people", also: ["/admin/roles"], allowed: (r) => canAssignRoles(r) || canModerateUsers(r) || canConfigureSite(r) },
+  { title: "Trash", group: "Site", description: "Deleted songs and replays, until they are removed for good.", href: "/admin/trash", allowed: canManageRadio },
   { title: "Logs", group: "Site", description: "Errors and who did what, in one place.", href: "/admin/logs", allowed: canConfigureSite },
   { title: "Settings", group: "Site", description: "Site, sign-in, radio and integrations.", href: "/admin/settings", allowed: canConfigureSite },
 ];
