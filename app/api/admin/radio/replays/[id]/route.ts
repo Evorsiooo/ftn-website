@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { radioReplayParts, radioReplays } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
+import { radioReplayParts, radioReplays, radioStudioSessions } from "@/db/schema";
 import { failure, radioAdmin } from "@/lib/radio/admin-route";
 import { radioBucket } from "@/lib/radio/store";
 
@@ -32,6 +32,10 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   if ("error" in ctx) return ctx.error;
   const { id } = await params;
   try {
+    // a show still on air is recording into this replay: deleting it would throw the whole
+    // show away (2026-12-10: Day One's replay was deleted five minutes after it started)
+    const [onAir] = await ctx.db.select({ id: radioStudioSessions.id }).from(radioStudioSessions).where(and(eq(radioStudioSessions.replayId, id), eq(radioStudioSessions.state, "live")));
+    if (onAir) return NextResponse.json({ error: "This show is still on air and is being recorded. End the show first, then delete its replay." }, { status: 409 });
     const bucket = radioBucket();
     if (bucket) {
       let cursor: string | undefined;
