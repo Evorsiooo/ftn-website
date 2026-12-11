@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { decodeEntities } from "@/lib/html-entities";
 import { DbClient } from "@/db";
 import { siteSettings } from "@/db/schema";
@@ -70,17 +70,25 @@ const PUBLIC_KEY = "radio_public";
 const SECURE_KEY = "radio_secure";
 const ENC_PREFIX = "enc:v1:";
 
+// The key only depends on the secret, so one isolate derives it once (a SHA-256 and a key import per call otherwise).
+let aesKeyMemo: { secret: string; key: Promise<CryptoKey> } | null = null;
+
 async function getAesKey(): Promise<CryptoKey> {
   const secret =
     process.env.RADIO_SETTINGS_SECRET ||
     process.env.JWT_SECRET ||
     (process.env.NODE_ENV !== "production" ? "ftn-media-group-internal-jwt-signing-secret" : "");
   if (!secret) throw new Error("JWT_SECRET is not configured");
-  const material = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`ftn-radio-settings:${secret}`)
-  );
-  return crypto.subtle.importKey("raw", material, "AES-GCM", false, ["encrypt", "decrypt"]);
+  if (aesKeyMemo && aesKeyMemo.secret === secret) return aesKeyMemo.key;
+  const key = (async () => {
+    const material = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`ftn-radio-settings:${secret}`));
+    return crypto.subtle.importKey("raw", material, "AES-GCM", false, ["encrypt", "decrypt"]);
+  })();
+  key.catch(() => {
+    if (aesKeyMemo?.key === key) aesKeyMemo = null;
+  });
+  aesKeyMemo = { secret, key };
+  return key;
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -124,13 +132,37 @@ async function decryptJson<T>(stored: string): Promise<T | null> {
   }
 }
 
+// These settings change when staff save them, and every listener's poll reads all three. One isolate keeps what it
+// read for a few seconds (and drops it when it saves one itself); another isolate sees a save within SETTINGS_MEMO_MS.
+const SETTINGS_MEMO_MS = 10_000;
+const settingsMemo = new Map<string, { at: number; value: string | null }>();
+
+/** Reads several settings in one query and remembers them, so the reads that follow cost nothing. */
+export async function prefetchSettings(db: DbClient, keys: string[]): Promise<void> {
+  const now = Date.now();
+  const missing = keys.filter((k) => {
+    const m = settingsMemo.get(k);
+    return !m || now - m.at >= SETTINGS_MEMO_MS;
+  });
+  if (!missing.length) return;
+  const rows = await db.select().from(siteSettings).where(inArray(siteSettings.key, missing));
+  const found = new Map(rows.map((r) => [r.key, r.valueJson]));
+  for (const k of missing) settingsMemo.set(k, { at: now, value: found.get(k) ?? null });
+}
+
 async function readSetting(db: DbClient, key: string): Promise<string | null> {
+  const m = settingsMemo.get(key);
+  if (m && Date.now() - m.at < SETTINGS_MEMO_MS) return m.value;
   const rows = await db.select().from(siteSettings).where(eq(siteSettings.key, key)).limit(1);
-  return rows.length > 0 ? rows[0].valueJson : null;
+  const value = rows.length > 0 ? rows[0].valueJson : null;
+  settingsMemo.set(key, { at: Date.now(), value });
+  return value;
 }
 
 async function writeSetting(db: DbClient, key: string, valueJson: string) {
+  settingsMemo.delete(key);
   const existing = await readSetting(db, key);
+  settingsMemo.delete(key);
   if (existing !== null) {
     await db
       .update(siteSettings)
@@ -139,7 +171,11 @@ async function writeSetting(db: DbClient, key: string, valueJson: string) {
   } else {
     await db.insert(siteSettings).values({ key, valueJson, updatedAt: new Date() });
   }
+  settingsMemo.delete(key);
 }
+
+/** The three settings the on-air poll reads, in one query. */
+export const prefetchRadioSettings = (db: DbClient) => prefetchSettings(db, [PUBLIC_KEY, SECURE_KEY, "main_config"]);
 
 export async function getPublicRadioSettings(db: DbClient): Promise<RadioPublicSettings> {
   try {
@@ -287,7 +323,23 @@ export function edgeReachable(raw: string): boolean {
 
 // Tries the Icecast admin stats first (when credentials are set), then the public
 // status JSON, so an unreachable or misconfigured admin URL doesn't read as "offline".
-export async function fetchTrackInfo(
+// Icecast's answer is shared by everyone who asks within a few seconds in one isolate, and asks at once share one request.
+const TRACK_MEMO_MS = 3000;
+let trackMemo: { id: string; at: number; value: Promise<TrackInfo> } | null = null;
+
+export function fetchTrackInfo(secure: RadioSecureSettings, stream: { streamUrl: string; statusJson: string }): Promise<TrackInfo> {
+  const id = JSON.stringify([secure.icecastAdminUrl, secure.icecastUsername, secure.icecastPassword, secure.icecastMount, stream.streamUrl, stream.statusJson]);
+  if (trackMemo && trackMemo.id === id && Date.now() - trackMemo.at < TRACK_MEMO_MS) return trackMemo.value;
+  const value = readTrackInfo(secure, stream);
+  const entry = { id, at: Date.now(), value };
+  trackMemo = entry;
+  value.catch(() => {
+    if (trackMemo === entry) trackMemo = null;
+  });
+  return value;
+}
+
+async function readTrackInfo(
   secure: RadioSecureSettings,
   stream: { streamUrl: string; statusJson: string }
 ): Promise<TrackInfo> {
