@@ -427,19 +427,19 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
             leave();
           },
         }}
-        title="New radio clip from a file"
+        title="New radio clips"
         tools={seg}
         end={
           <>
             <button type="button" className="btn ghost hide-m" disabled={!!busy} onClick={() => save(true)}>
-              Save draft
+              Save drafts
             </button>
             <button type="button" className="btn hide-m" disabled={!!busy} onClick={download} title="Download without saving">
               <Download className="ic" />
-              Download
+              Download clip 1
             </button>
             <button type="button" className="btn primary lg hide-m" disabled={!!busy} onClick={() => save(false)}>
-              {busy ? "Working…" : "Send for approval"}
+              {busy ? "Working…" : "Send 1 clip for approval"}
             </button>
           </>
         }
@@ -453,7 +453,18 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
           </div>
 
           <div className="creator-form">
-            <Field label="Video or audio file" help="A video is turned into its sound in this browser. The file is not uploaded.">
+            <div className="rc-head">
+              <span className="cnum">1</span>
+              <div className="grow">
+                <div className="b">Clip 1</div>
+                {file && !rangeProblem && (
+                  <div className="t12 muted">
+                    {clockOf(from * 1000)} to {clockOf(to * 1000)} · {Math.round(to - from)} s
+                  </div>
+                )}
+              </div>
+            </div>
+            <Field label="Video or audio file">
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <label className="btn">
                   {reading ? <Loader2 className="ic spin" /> : <FileAudio className="ic" />}
@@ -469,7 +480,7 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
               {fileError && <div className="err">{fileError}</div>}
             </Field>
             {file && (
-              <Field label="Part to use" help={rangeProblem || (audio ? `${Math.round(length)} s of sound.` : "Reading the sound…")}>
+              <Field label="Part to use" help={rangeProblem || undefined}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <input className="input" style={{ width: 90 }} value={fromText} onChange={(e) => setFromText(e.target.value)} aria-label="From" placeholder="0:00" />
                   <span className="muted">to</span>
@@ -480,7 +491,7 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
                 </div>
               </Field>
             )}
-            <Field label="Commentator" help="Their name goes under the picture. The green ring shows while they talk in the file.">
+            <Field label="Commentator">
               <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Commentator name" />
               <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <Seg
@@ -577,7 +588,7 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
                 {sendAt && <DateTimeInput type="datetime-local" value={sendAt} min={toLocalInput(new Date())} onChange={(e) => setSendAt(e.target.value)} className={cn(DT_CLASS, "rc-when")} placeholder="Pick a date and time" />}
               </div>
             </Field>
-            <Field label="Shown at the top" help="The name, date and logo at the top of the video. Pick an existing show to fill in its name and logo, or type a name and upload a logo.">
+            <Field label="From">
               {existing && existing.length > 0 && (
                 <Select value="" onChange={(e) => pickExisting(e.target.value)} className="select h-9 min-w-0 w-full" aria-label="Use an existing show" style={{ marginBottom: 8 }}>
                   <option value="">Use an existing show&apos;s name and logo…</option>
@@ -604,7 +615,7 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
             </Field>
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" className="btn sm" onClick={back}>
-                <ArrowLeft className="ic" /> Clip a show replay instead
+                <ArrowLeft className="ic" /> Change source
               </button>
             </div>
             {busy && (
@@ -616,10 +627,10 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
         </div>
         <div className="creator-send">
           <button type="button" className="btn" disabled={!!busy} onClick={() => save(true)}>
-            Save draft
+            Save drafts
           </button>
           <button type="button" className="btn primary" disabled={!!busy} onClick={() => save(false)}>
-            {busy ? "Working…" : "Send for approval"}
+            {busy ? "Working…" : "Send 1 clip"}
           </button>
         </div>
       </Body>
