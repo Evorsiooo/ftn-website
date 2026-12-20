@@ -76,26 +76,28 @@ const songBytes = (key: string) =>
 
 // ------------------------------------------------------------------------------------------- talking
 
+/** When a decoded voice is loud, as [start, end] ms (end includes the hold), from `startMs`. */
+export function talkSpansOf(buf: AudioBuffer, startMs: number): [number, number][] {
+  const data = buf.getChannelData(0);
+  const out: [number, number][] = [];
+  const winMs = (TALK_WINDOW / buf.sampleRate) * 1000;
+  for (let i = 0; i + TALK_WINDOW <= data.length; i += TALK_WINDOW) {
+    let sum = 0;
+    for (let j = i; j < i + TALK_WINDOW; j++) sum += data[j]! * data[j]!;
+    if (Math.sqrt(sum / TALK_WINDOW) <= TALK_THRESHOLD) continue;
+    const a = startMs + (i / buf.sampleRate) * 1000;
+    const b = a + winMs + TALK_HOLD_MS;
+    const last = out[out.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
+}
+
 const talkCache = new Map<string, Promise<[number, number][]>>();
 /** When a voice piece is loud, as [start, end] server ms (end includes the hold). */
 export function voiceTalk(v: { key: string; start: number }): Promise<[number, number][]> {
-  return cached(talkCache, v.key, 2000, async () => {
-    const buf = await loadVoice(v.key);
-    const data = buf.getChannelData(0);
-    const out: [number, number][] = [];
-    const winMs = (TALK_WINDOW / buf.sampleRate) * 1000;
-    for (let i = 0; i + TALK_WINDOW <= data.length; i += TALK_WINDOW) {
-      let sum = 0;
-      for (let j = i; j < i + TALK_WINDOW; j++) sum += data[j]! * data[j]!;
-      if (Math.sqrt(sum / TALK_WINDOW) <= TALK_THRESHOLD) continue;
-      const a = v.start + (i / buf.sampleRate) * 1000;
-      const b = a + winMs + TALK_HOLD_MS;
-      const last = out[out.length - 1];
-      if (last && a <= last[1]) last[1] = Math.max(last[1], b);
-      else out.push([a, b]);
-    }
-    return out;
-  });
+  return cached(talkCache, v.key, 2000, async () => talkSpansOf(await loadVoice(v.key), v.start));
 }
 
 /** Talking spans per person (userId) between a and b. */
