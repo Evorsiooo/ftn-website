@@ -43,6 +43,19 @@ export function parseRadioClipEdit(raw: string | null | undefined): RadioClipEdi
   return null;
 }
 
+/** What a clip made from an uploaded file stores in posts.video_edit (the file itself is not kept). */
+export interface RadioFileEdit {
+  v: "radio-file";
+}
+
+export function isRadioFileEdit(raw: string | null | undefined): boolean {
+  try {
+    return JSON.parse(raw || "null")?.v === "radio-file";
+  } catch {
+    return false;
+  }
+}
+
 /** A person heard on the show. */
 export interface ShowPerson {
   userId: string;

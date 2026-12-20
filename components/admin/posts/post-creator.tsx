@@ -12,7 +12,7 @@ import { RO_STATES } from "@/lib/ro-states";
 import { PostLayers, PostLayout, TEMPLATE, buildPostLayers, loadImage, logoForRoState, renderPost } from "@/lib/post-template";
 import { VideoEditor, type VideoEditorHandle } from "@/components/admin/posts/video-editor";
 import { RadioClipCreator } from "@/components/admin/posts/radio-clips/radio-clip-creator";
-import { parseRadioClipEdit } from "@/lib/radio-clips/model";
+import { isRadioFileEdit, parseRadioClipEdit } from "@/lib/radio-clips/model";
 
 async function uploadToPosts(file: Blob, name: string): Promise<string> {
   const body = new FormData();
@@ -237,6 +237,9 @@ export function PostCreator({ editId }: { editId: string | null }) {
   };
 
   const startEditing = async (post: any) => {
+    if (post.mediaType === "video" && isRadioFileEdit(post.videoEdit)) {
+      return toast("A clip made from an uploaded file can't be opened again, because the file isn't kept. Delete it and make a new one.");
+    }
     setEditingId(post.id);
     if (post.mediaType === "video" && parseRadioClipEdit(post.videoEdit)) {
       setRadioPost(post);

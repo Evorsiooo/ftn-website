@@ -13,7 +13,7 @@ import {
   siteUrl,
 } from "@/lib/discord";
 import { RO_STATES } from "@/lib/ro-states";
-import { parseRadioClipEdit } from "@/lib/radio-clips/model";
+import { isRadioFileEdit, parseRadioClipEdit } from "@/lib/radio-clips/model";
 
 type Post = typeof posts.$inferSelect;
 
@@ -41,9 +41,11 @@ function learnMoreLine(post: Post): string | null {
 
 // A radio clip links to the webradio and to the show's replay, at the moment the clip starts.
 function radioLines(post: Post): string[] {
+  const site = siteUrl();
+  // a clip made from an uploaded file has no replay to link to
+  if (post.mediaType === "video" && isRadioFileEdit(post.videoEdit)) return [`${FTN_PLUS_EMOJI} [Listen to the webradio](<${site}/plus/radio>)`];
   const clip = post.mediaType === "video" ? parseRadioClipEdit(post.videoEdit) : null;
   if (!clip) return [];
-  const site = siteUrl();
   const from = Math.max(0, Math.floor((clip.startMs - (clip.showStartedAt ?? clip.startMs)) / 1000));
   return [
     `${FTN_PLUS_EMOJI} [Listen to the webradio](<${site}/plus/radio>)`,

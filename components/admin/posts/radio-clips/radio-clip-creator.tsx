@@ -18,6 +18,7 @@ import { exportClip } from "@/lib/radio-clips/export";
 import { DEFAULT_CLIP_MS, MAX_CLIP_MS, MIN_CLIP_MS, clipLen, clockOf, parseRadioClipEdit, type ClipDraft, type ClipShow, type RadioClipEdit } from "@/lib/radio-clips/model";
 import { cn } from "@/lib/utils";
 import { ShowTimeline } from "./show-timeline";
+import { FileClipCreator } from "./file-clip-creator";
 
 const NO_AD = "none";
 /** At this zoom or closer, the show's sound and who talks are loaded for the part shown. */
@@ -58,6 +59,8 @@ export function RadioClipCreator({ seg, leave, ads, suggestedAdId, editPost, upl
   const router = useRouter();
   const editing = editPost ? parseRadioClipEdit(editPost.videoEdit) : null;
   const editingDraft = editPost?.status === "draft";
+  // where the sound comes from: a show's replay, or an uploaded video or audio file
+  const [source, setSource] = useState<"replay" | "file">("replay");
 
   // ---------------------------------------------------------------- the show
   const [shows, setShows] = useState<ShowCard[] | null>(null);
@@ -521,6 +524,10 @@ export function RadioClipCreator({ seg, leave, ads, suggestedAdId, editPost, upl
   const showNames = useMemo(() => [...new Set((shows ?? []).map((s) => s.show ?? s.title))].sort(), [shows]);
   const adLabel = (a: any) => `${a.organizerName} · ${a.title} (${a.impressionsLeft === null ? "unlimited" : `${a.impressionsLeft} left`})`;
 
+  if (source === "file" && !editPost) {
+    return <FileClipCreator seg={seg} leave={leave} ads={ads} suggestedAdId={suggestedAdId} uploadPoster={uploadPoster} back={() => setSource("replay")} />;
+  }
+
   return (
     <Screen>
       <PageBar
@@ -557,6 +564,19 @@ export function RadioClipCreator({ seg, leave, ads, suggestedAdId, editPost, upl
       {!show ? (
         <Body scroll>
           <div className="rpick">
+            {!editPost && (
+              <div style={{ marginBottom: 14 }}>
+                <Seg
+                  value={source}
+                  onChange={setSource}
+                  options={[
+                    { value: "replay", label: "From a show replay" },
+                    { value: "file", label: "From a video or audio file" },
+                  ]}
+                  label="Where the sound comes from"
+                />
+              </div>
+            )}
             <h2>Pick a show to clip</h2>
             <p className="muted">Every show that has a replay. Its name, logo and date go on the clips.</p>
             <div className="rpick-tools">
