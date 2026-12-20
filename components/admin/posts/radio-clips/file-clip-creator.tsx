@@ -211,6 +211,19 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
   const [roState, setRoState] = useState("");
   const [adId, setAdId] = useState(suggestedAdId ?? "");
   const [sendAt, setSendAt] = useState("");
+  const [existing, setExisting] = useState<{ id: string; name: string; art: string | null }[] | null>(null);
+  useEffect(() => {
+    fetch("/api/admin/posts/radio-shows/existing")
+      .then((r) => r.json())
+      .then((d: any) => setExisting(Array.isArray(d?.shows) ? d.shows : []))
+      .catch(() => setExisting([]));
+  }, []);
+  const pickExisting = (id: string) => {
+    const s = existing?.find((x) => x.id === id);
+    if (!s) return;
+    setShowName(s.name);
+    setLogo(s.art);
+  };
   const chooseLogo = (f: File | undefined) => {
     if (!f) return;
     if (!f.type.startsWith("image/")) return toast("Choose an image (PNG or JPG).");
@@ -564,7 +577,17 @@ export function FileClipCreator({ seg, leave, ads, suggestedAdId, uploadPoster, 
                 {sendAt && <DateTimeInput type="datetime-local" value={sendAt} min={toLocalInput(new Date())} onChange={(e) => setSendAt(e.target.value)} className={cn(DT_CLASS, "rc-when")} placeholder="Pick a date and time" />}
               </div>
             </Field>
-            <Field label="Shown at the top" help="The name, date and logo at the top of the video. Leave as it is for FTN Radio.">
+            <Field label="Shown at the top" help="The name, date and logo at the top of the video. Pick an existing show to fill in its name and logo, or type a name and upload a logo.">
+              {existing && existing.length > 0 && (
+                <Select value="" onChange={(e) => pickExisting(e.target.value)} className="select h-9 min-w-0 w-full" aria-label="Use an existing show" style={{ marginBottom: 8 }}>
+                  <option value="">Use an existing show&apos;s name and logo…</option>
+                  {existing.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <input className="input" value={showName} onChange={(e) => setShowName(e.target.value)} placeholder={DEFAULT_SHOW} aria-label="Name at the top" />
               <div style={{ marginTop: 8, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <input type="date" className="input" style={{ width: "auto" }} value={day} onChange={(e) => setDay(e.target.value)} aria-label="Date" />
