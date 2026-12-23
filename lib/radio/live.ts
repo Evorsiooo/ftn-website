@@ -16,6 +16,8 @@ export const LIVE_KEY = "radio/live.json";
 
 export interface RadioLive {
   live: boolean;
+  /** The webradio is closed: players stop and stay stopped. */
+  closed?: boolean;
   /** ISO time the current state began. */
   since: string;
 }
@@ -24,11 +26,13 @@ export async function syncRadioLive(db: DbClient): Promise<RadioLive | null> {
   const bucket = radioBucket();
   if (!bucket) return null;
   const [secure, stream] = await Promise.all([getSecureRadioSettings(db), getStreamConfig(db)]);
-  const { online } = await fetchTrackInfo(secure, stream);
+  // closed: Icecast isn't even asked
+  const closed = !stream.webradioEnabled;
+  const online = !closed && (await fetchTrackInfo(secure, stream)).online;
   const stored = await bucket.get(LIVE_KEY);
   const current = stored ? ((await stored.json()) as RadioLive) : null;
-  if (current && current.live === online) return current;
-  const next: RadioLive = { live: online, since: new Date().toISOString() };
+  if (current && current.live === online && !!current.closed === closed) return current;
+  const next: RadioLive = { live: online, closed, since: new Date().toISOString() };
   await bucket.put(LIVE_KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
   return next;
 }

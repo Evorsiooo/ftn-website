@@ -255,8 +255,15 @@ function RadioPage({ c }: { c: SiteConfig }) {
   return (
     <>
       <Section title="Stream" desc="Where the radio's audio and its now-playing data come from.">
-        <Line label="Radio on FTN+" help={c.webradioToggle ? "The radio player is live for visitors." : "The radio player is switched off."}>
-          <Switch checked={c.webradioToggle} onChange={c.setWebradioToggle} label="Radio on FTN+" />
+        <Line
+          label="Webradio open"
+          help={
+            c.webradioToggle
+              ? "Listeners can tune in. Turning this off stops the radio for everyone: the music, scheduled shows, the Studio and calls."
+              : "Closed: nothing plays and no show airs. Listeners see that the radio is temporarily closed. Past replays stay available."
+          }
+        >
+          <Switch checked={c.webradioToggle} onChange={c.setWebradioToggle} label="Webradio open" />
         </Line>
         <div className="two">
           <Field label="Stream address" help="The .mp3 or .aac stream.">

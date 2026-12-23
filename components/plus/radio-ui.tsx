@@ -397,8 +397,13 @@ function RadioGrid({ children }: { children: ReactNode }) {
   );
 }
 
+/** What every radio player shows while the radio is closed. */
+export const CLOSED_TITLE = "Temporarily closed";
+export const CLOSED_TEXT = "The webradio is temporarily closed. Check back later.";
+
 export function RadioPage() {
   useRadioShortcuts();
+  const { closed } = useRadio();
   const v = useStationView();
   const lyrics = useLyrics(v);
   const people = useOnStage();
@@ -406,7 +411,12 @@ export function RadioPage() {
     <main>
       <div className="rtop">
         <FadeImg className="glow" src={v.art} />
-        {v.mode === "offair" ? (
+        {closed ? (
+          <div className="offair">
+            <h1 className="name">{CLOSED_TITLE}</h1>
+            <div className="rmeta">{CLOSED_TEXT}</div>
+          </div>
+        ) : v.mode === "offair" ? (
           <div className="offair">
             <h1 className="name">Off air</h1>
             {v.next && <div className="rmeta">{v.next}</div>}
@@ -442,7 +452,7 @@ export function RadioPage() {
           </CallInProvider>
         )}
       </div>
-      <Shows />
+      {!closed && <Shows />}
       <Replays />
     </main>
   );
@@ -588,6 +598,18 @@ export function PopoutPage() {
       <I.Play />
     </button>
   );
+  if (r.closed) {
+    return (
+      <main className="popw">
+        <div className="inner" style={{ flexDirection: "column", justifyContent: "center", textAlign: "center" }}>
+          <div style={{ font: "800 20px/1.1 var(--title)", letterSpacing: "-0.03em" }}>{CLOSED_TITLE}</div>
+          <div className="muted" style={{ fontSize: 14 }}>
+            {CLOSED_TEXT}
+          </div>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="popw">
       <FadeImg className="glow" src={v.art} />

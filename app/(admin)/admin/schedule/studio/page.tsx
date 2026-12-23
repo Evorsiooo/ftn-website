@@ -11,6 +11,7 @@ import { Body, PageBar, Pill, Screen, Switch } from "@/components/admin/ui";
 import { confirmDialog } from "@/components/gs/dialogs";
 import { canManageRadio } from "@/lib/rbac";
 import { useRadio } from "@/components/radio/radio-provider";
+import { RadioClosedNotice } from "@/components/admin/schedule/on-air-strip";
 import { useMicLevel, useOnAirVoice } from "@/components/radio/use-on-air-voice";
 import { useLineup, type LinedUp } from "@/components/radio/use-lineup";
 import { getMic } from "@/components/radio/voice";
@@ -373,6 +374,7 @@ export default function StudioPage() {
             ) : null
           }
         />
+        {radio.closed && <RadioClosedNotice />}
         {(error || voice.error) && (
           <div className="notice warn">
             <span className="trunc">{error || voice.error}</span>

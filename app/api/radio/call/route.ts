@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { radioUser, studioFailure } from "@/lib/radio/admin-route";
 import { liveStudio } from "@/lib/radio/program";
 import { overCap } from "@/lib/radio/rtc";
+import { RADIO_CLOSED, radioOpen } from "@/lib/radio/open";
 import { noStore } from "@/lib/radio/store";
 import { StudioError, leave, me, requestCall, seen, setTrack, waitingPosition } from "@/lib/radio/studio";
 
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest) {
   try {
     const s = await liveStudio(ctx.db);
     if (body.op === "join") {
+      if (!(await radioOpen(ctx.db))) throw new StudioError(RADIO_CLOSED, 409);
       if (await overCap(ctx.db)) throw new StudioError("Calling in is closed for the rest of the month.", 429);
       const p = await requestCall(ctx.db, ctx.user);
       return NextResponse.json({ me: { id: p.id, state: p.state } });

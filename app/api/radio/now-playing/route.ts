@@ -66,6 +66,8 @@ async function build(): Promise<Response> {
       }),
     ]);
 
+    if (!stream.webradioEnabled) return NextResponse.json({ ...empty, stationName: pub.stationName, discordBot: { link: pub.discordBotLink, command: pub.discordBotCommand } });
+
     const { current, next } = resolveCurrentAndNext(data.shows, data.broadcasts);
     const trackInfo = await fetchTrackInfo(secure, stream);
     // Only a real artist + title counts as a song. A blank, a placeholder, or a fixed label such as the

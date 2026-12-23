@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { DbClient } from "@/db";
+import { getStreamConfig } from "@/lib/radio";
 import { radioPlaylistSongs, radioReplays, radioShows, radioSongs, radioStudioPeople, radioStudioQueue, radioStudioSessions, radioVersions } from "@/db/schema";
 import { expandOccurrences, loadShowsAndBroadcasts } from "@/lib/schedule";
 import { PROGRAM_KEY, type ProgramAiring, type ProgramStudio, type RadioProgram } from "./program-types";
@@ -121,7 +122,9 @@ export async function programStudio(db: DbClient): Promise<ProgramStudio | null>
 export async function publishProgram(db: DbClient): Promise<RadioProgram | null> {
   const bucket = radioBucket();
   if (!bucket) return null;
-  const [airings, studio] = await Promise.all([programAirings(db), programStudio(db)]);
+  // closed: nothing airs and there is no Studio show (not even read)
+  const closed = !(await getStreamConfig(db)).webradioEnabled;
+  const [airings, studio] = closed ? [[], null] : await Promise.all([programAirings(db), programStudio(db)]);
   const next: RadioProgram = { updatedAt: Date.now(), airings, studio };
   const stored = await bucket.get(PROGRAM_KEY);
   const current = stored ? ((await stored.json().catch(() => null)) as RadioProgram | null) : null;

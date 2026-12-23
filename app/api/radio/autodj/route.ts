@@ -6,6 +6,7 @@ import { recordMixReport } from "@/lib/radio/mix-reports";
 import { PROGRAM_KEY, type RadioProgram } from "@/lib/radio/program-types";
 import { notThePick, repeatProblem, ROTATION_VERSION, withPlaylistPlays } from "@/lib/radio/rotation";
 import { serverPick } from "@/lib/radio/server-pick";
+import { RADIO_CLOSED, radioOpen } from "@/lib/radio/open";
 import { AUTODJ_KEY, noStore, radioBucket, radioDb } from "@/lib/radio/store";
 import { logTimeline, markQueuedPlayed } from "@/lib/radio/studio";
 
@@ -27,6 +28,7 @@ export async function POST(request: NextRequest) {
   const bucket = radioBucket();
   const db = radioDb();
   if (!bucket || !db) return NextResponse.json({ error: "Radio storage unavailable" }, { status: 503 });
+  if (!(await radioOpen(getDb(db)))) return NextResponse.json({ error: RADIO_CLOSED }, { status: 403, headers: noStore });
   const raw = await request.text();
   if (raw.length > 1_000_000) return NextResponse.json({ error: "too big" }, { status: 413 });
   let next: unknown;

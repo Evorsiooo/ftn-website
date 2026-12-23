@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { safeEqual } from "@/lib/crypto";
 import { getDb } from "@/db";
-import { getSecureRadioSettings, isRotationDue, rotateBroadcastPassword } from "@/lib/radio";
+import { getSecureRadioSettings, getStreamConfig, isRotationDue, rotateBroadcastPassword } from "@/lib/radio";
 
 export const runtime = "edge";
 
@@ -16,6 +16,8 @@ export async function POST(request: NextRequest) {
   const d1 = (process.env as any).DB as D1Database;
   if (!d1) return NextResponse.json({ error: "Database unavailable" }, { status: 500 });
   const db = getDb(d1);
+
+  if (!(await getStreamConfig(db)).webradioEnabled) return NextResponse.json({ rotated: false, closed: true });
 
   const secure = await getSecureRadioSettings(db);
   if (!isRotationDue(secure)) return NextResponse.json({ rotated: false });

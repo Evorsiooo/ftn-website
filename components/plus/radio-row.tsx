@@ -3,15 +3,30 @@
 import Link from "next/link";
 import { useOnAir } from "@/components/radio/use-on-air";
 import { useNowPlaying } from "@/components/radio/use-now-playing";
-import { useSiteConfig } from "@/lib/site-config-context";
+import { useRadio } from "@/components/radio/radio-provider";
 import { ListenButton } from "./radio-controls";
 
 export function RadioRow() {
-  const { webradioEnabled } = useSiteConfig();
-  const onAir = useOnAir(webradioEnabled);
+  const { closed } = useRadio();
+  const onAir = useOnAir(!closed);
   // the schedule's show (and an OBS show's details) come from the now-playing poll
-  const { info } = useNowPlaying(30_000, webradioEnabled);
-  if (!webradioEnabled || onAir.state === "loading") return null;
+  const { info } = useNowPlaying(30_000, !closed);
+  if (closed) {
+    return (
+      <>
+        <div className="rowh">
+          <h2 className="h2">Radio</h2>
+        </div>
+        <div className="rblock">
+          <Link href="/plus/radio" className="grow">
+            <div className="t">Temporarily closed</div>
+            <div className="s">The webradio is off for now.</div>
+          </Link>
+        </div>
+      </>
+    );
+  }
+  if (onAir.state === "loading") return null;
 
   const show = info?.currentShow;
   let title: string;

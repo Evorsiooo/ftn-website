@@ -339,7 +339,7 @@ export const siteTools: ToolDef[] = [
     name: "update_site_settings",
     title: "Change site settings",
     description:
-      "Changes site settings: only the fields given (same names as get_site_settings, e.g. donationBannerEnabled, bannedWords, autoModEnabled, youtubeChannels, twitchChannels, hiddenVideoIds, socialLinks, discordUrl, ftnPlusAccess, tiplineAccess, reportsAccess (public, members_only or off: who can send radio problem reports), allowSignIn, authMode).",
+      "Changes site settings: only the fields given (same names as get_site_settings, e.g. webradioEnabled (false closes the webradio: it stops for everyone, ending any Studio show; true reopens it), donationBannerEnabled, bannedWords, autoModEnabled, youtubeChannels, twitchChannels, hiddenVideoIds, socialLinks, discordUrl, ftnPlusAccess, tiplineAccess, reportsAccess (public, members_only or off: who can send radio problem reports), allowSignIn, authMode).",
     input: { settings: S.obj("The settings to change") },
     required: ["settings"],
     kind: "danger",

@@ -61,13 +61,14 @@ export function RoSpanRadio() {
   const busy = r.status === "connecting" || r.status === "reconnecting" || r.status === "buffering";
   // a show: a Studio or scheduled show over the AutoDJ (its name differs from the song's), or a hosted stream
   const show = v.mode === "hosted" || (v.mode === "autodj" && !!v.songTitle && v.name !== v.songTitle);
-  const offAir = v.mode === "offair";
-  const loading = v.mode === "loading";
+  const offAir = r.closed || v.mode === "offair";
+  const loading = !r.closed && v.mode === "loading";
 
-  const label = loading ? "FTN Radio" : offAir ? "Off air" : show ? "On air" : "Now playing";
+  const label = r.closed ? "Temporarily closed" : loading ? "FTN Radio" : offAir ? "Off air" : show ? "On air" : "Now playing";
   const title = loading ? "" : offAir ? "FTN Radio" : v.name;
   const by = offAir ? "Back soon" : v.by;
-  const next = info?.nextShow ? { k: "Next:", t: `${info.nextShow.name}, ${when(info.nextShow.start)}` } : null;
+  const art = r.closed ? null : v.art;
+  const next = !r.closed && info?.nextShow ? { k: "Next:", t: `${info.nextShow.name}, ${when(info.nextShow.start)}` } : null;
   // during a show, the line under the controls is the song playing in it
   const line = show && v.songTitle ? { k: "Song:", t: `${v.songTitle}, ${v.songArtist}` } : next;
   const vol = sliderPercent(r.muted ? 0 : r.volume);
@@ -76,7 +77,7 @@ export function RoSpanRadio() {
     <div className="rsx">
       <div className="w">
         <div className="np">
-          <div className="art" style={v.art ? { backgroundImage: `url("${v.art}")` } : undefined} />
+          <div className="art" style={art ? { backgroundImage: `url("${art}")` } : undefined} />
           <div className="meta">
             <div className={`lab${on && !offAir ? " on" : ""}`}>
               {on && !offAir && <Bars />}

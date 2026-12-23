@@ -1,7 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Mic } from "lucide-react";
+import { Mic, TriangleAlert } from "lucide-react";
+import { useRadio } from "@/components/radio/radio-provider";
 import { expandOccurrences } from "@/lib/schedule-core";
 import type { Occurrence } from "@/lib/schedule-core";
 import { hm as fmtTime } from "@/components/admin/ui";
@@ -13,9 +14,25 @@ export const studioHref = (o: Pick<Occurrence, "broadcastId" | "start">) => `/ad
 /** A radio airing someone hosts live (not a playlist or a relayed stream): it's run from the Studio. */
 export const hostedOnRadio = (o: Pick<Occurrence, "onRadio" | "plays">) => o.onRadio && o.plays === "hosted";
 
+/** The warning on the Schedule and the Studio while the radio is closed. */
+export function RadioClosedNotice() {
+  return (
+    <div className="notice warn" role="alert">
+      <TriangleAlert className="ic-sm" style={{ flex: "none" }} />
+      <span style={{ flex: 1 }}>
+        <b>The webradio is closed.</b> No radio show will air and nobody can go on air.
+      </span>
+      <Link href="/admin/settings/radio" className="btn sm strong">
+        Radio settings
+      </Link>
+    </div>
+  );
+}
+
 /** One line under the Schedule's page bar: what is on air (or next), and the way into the Studio. */
 export function OnAirStrip({ shows, broadcasts }: { shows: ShowRecord[]; broadcasts: BroadcastRecord[] }) {
   const [now, setNow] = useState(() => new Date());
+  const { closed } = useRadio();
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30000);
@@ -28,6 +45,8 @@ export function OnAirStrip({ shows, broadcasts }: { shows: ShowRecord[]; broadca
   // the show to open: the one on air, else the next one hosted live
   const target = current && hostedOnRadio(current) ? current : upcoming.find((o) => o.start > now && hostedOnRadio(o)) ?? null;
   const dayName = (d: Date) => (d.toDateString() === now.toDateString() ? "today" : d.toLocaleDateString(undefined, { weekday: "long" }));
+
+  if (closed) return <RadioClosedNotice />;
 
   return (
     <div className="notice">
