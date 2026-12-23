@@ -276,6 +276,7 @@ html:has(.fp:not(.fp-lite)), html:has(.fp:not(.fp-lite)) body { background: #161
 .fp .nowline { display: grid; grid-template-columns: 140px 1fr; gap: 20px; align-items: center; padding: 4px 16px; color: var(--yellow); font: 700 13px/1 var(--body); font-variant-numeric: tabular-nums; }
 .fp .nowline i { height: 2px; background: var(--yellow); border-radius: 2px; }
 .fp .note { color: var(--text-3); font-size: 14px; margin-top: 40px; }
+.fp .closednote { margin: 20px 0 0; padding: 14px 18px; border: 1px solid var(--yellow); border-radius: 12px; font-size: 15px; font-weight: 600; }
 
 /* Sports */
 .fp .leagues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }

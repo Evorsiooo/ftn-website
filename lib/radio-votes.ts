@@ -25,6 +25,7 @@ export function songKeyFor(artist: string, title: string): string {
 // on: the stream is off, a show is scheduled on air (a live host may be speaking), or the metadata
 // is not a real artist and title.
 export async function getCurrentSong(d1: D1Database, aMomentAgo = false): Promise<CurrentSong | null> {
+  if (!(await getStreamConfig(getDb(d1))).webradioEnabled) return null;
   const fromAutoDj = await autoDjSong(aMomentAgo);
   if (fromAutoDj !== undefined) return fromAutoDj;
   const db = getDb(d1);

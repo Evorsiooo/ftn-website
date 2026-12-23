@@ -22,7 +22,13 @@ export async function snapshot(db: D1Database, now = Date.now()): Promise<{ list
   const at = Math.floor(sec / SNAPSHOT_SEC) * SNAPSHOT_SEC;
   const stmts = [db.prepare("INSERT OR REPLACE INTO stat_listeners (at, n) VALUES (?, ?)").bind(at, listeners)];
 
-  const plays = await startedSongs(db, now);
+  // a closed radio plays nothing, whatever is left of its running order
+  const config = await db.prepare("SELECT value_json AS v FROM site_settings WHERE key = 'main_config'").first<{ v: string }>();
+  let closed = false;
+  try {
+    closed = JSON.parse(config?.v ?? "{}").webradioEnabled === false;
+  } catch {}
+  const plays = closed ? [] : await startedSongs(db, now);
   for (const p of plays) {
     stmts.push(
       db

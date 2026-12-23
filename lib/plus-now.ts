@@ -2,6 +2,7 @@ import { and, asc, desc, eq, gte } from "drizzle-orm";
 import type { DbClient } from "@/db";
 import { siteSettings, sportsEvents, sportsLeagues, sportsTeams, videos } from "@/db/schema";
 import { EMPTY_PLUS_NOW, type PlusNow, type PlusNowSportsEvent } from "@/lib/plus-now-types";
+import { getStreamConfig } from "@/lib/radio";
 import { expandOccurrences, loadShowsAndBroadcasts, resolveCurrentAndNext } from "@/lib/schedule";
 
 export * from "@/lib/plus-now-types";
@@ -35,9 +36,13 @@ export async function loadPlusNow(db: DbClient, now: Date = new Date()): Promise
   };
 
   const schedule = async () => {
-    const { shows, broadcasts } = await loadShowsAndBroadcasts(db);
+    const all = await loadShowsAndBroadcasts(db);
+    const shows = all.shows;
+    // a closed radio has nothing on and nothing coming up, only the video streams
+    const open = (await getStreamConfig(db)).webradioEnabled;
+    const broadcasts = open ? all.broadcasts : all.broadcasts.filter((b) => b.onStream);
     const { current } = resolveCurrentAndNext(shows, broadcasts, now);
-    if (current?.show) {
+    if (open && current?.show) {
       out.radio = { show: current.title, presenter: current.presenter, artUrl: current.artUrl };
     }
     const nextOcc = expandOccurrences(shows, broadcasts, now, new Date(now.getTime() + 24 * HOUR_MS), false).find(
@@ -47,7 +52,7 @@ export async function loadPlusNow(db: DbClient, now: Date = new Date()): Promise
       out.next = {
         title: nextOcc.title,
         start: nextOcc.start.toISOString(),
-        onRadio: nextOcc.onRadio,
+        onRadio: open && nextOcc.onRadio,
         onStream: nextOcc.onStream,
         youtubeId: nextOcc.youtubeId,
       };

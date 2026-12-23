@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { verifySessionToken } from "@/lib/auth";
 import { canConfigureSite } from "@/lib/rbac";
 import { normalizeTwitchLogin } from "@/lib/twitch";
+import { applyRadioOpen } from "@/lib/radio/open";
 
 export const runtime = "edge";
 
@@ -162,6 +163,8 @@ export async function POST(req: Request) {
       } catch {}
     }
 
+    const wasOpen = inMemoryConfig.webradioEnabled;
+
     // Merge and sanitize new config with existing
     const updatedConfig: SiteConfig = {
       ...inMemoryConfig,
@@ -256,6 +259,11 @@ export async function POST(req: Request) {
           updatedAt: new Date(),
         });
       }
+    }
+
+    // opening or closing the radio takes effect now, not at the next minute's cron
+    if (d1 && updatedConfig.webradioEnabled !== wasOpen) {
+      await applyRadioOpen(getDb(d1)).catch((err) => console.error("radio: couldn't apply open/closed", err));
     }
 
     return NextResponse.json({ success: true, config: updatedConfig });

@@ -174,6 +174,9 @@ async function writeSetting(db: DbClient, key: string, valueJson: string) {
   settingsMemo.delete(key);
 }
 
+/** Drops a setting this isolate remembers, after something else saved it. */
+export const forgetSetting = (key: string) => void settingsMemo.delete(key);
+
 /** The three settings the on-air poll reads, in one query. */
 export const prefetchRadioSettings = (db: DbClient) => prefetchSettings(db, [PUBLIC_KEY, SECURE_KEY, "main_config"]);
 

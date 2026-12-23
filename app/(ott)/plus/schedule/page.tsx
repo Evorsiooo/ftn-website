@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { addDays, youtubeThumb } from "@/lib/schedule-client";
 import { watchPath } from "@/lib/plus-links";
 import * as I from "@/components/plus/icons";
+import { useRadio } from "@/components/radio/radio-provider";
 
 interface Entry {
   id: string;
@@ -34,9 +35,11 @@ function href(e: Entry) {
   return null;
 }
 
-function Slot({ e, now }: { e: Entry; now: number }) {
+function Slot({ e, now, closed }: { e: Entry; now: number; closed: boolean }) {
   const past = new Date(e.end).getTime() <= now;
   const cancelled = e.status === "cancelled";
+  // a radio-only show does not air while the radio is closed
+  const off = closed && e.onRadio && !e.onStream && !past && !cancelled;
   const art = e.artUrl || (e.youtubeId ? youtubeThumb(e.youtubeId) : null);
   const inner = (
     <>
@@ -48,6 +51,7 @@ function Slot({ e, now }: { e: Entry; now: number }) {
         <div className="n">
           <span>{e.title}</span>
           {cancelled && <span className="tag">Cancelled</span>}
+          {off && <span className="tag">Radio closed</span>}
         </div>
         {e.presenter && <div className="h">with {e.presenter}</div>}
       </div>
@@ -59,11 +63,12 @@ function Slot({ e, now }: { e: Entry; now: number }) {
   );
   const cls = `slot${past ? " past" : ""}${cancelled ? " cancelled" : ""}`;
   const to = href(e);
-  return cancelled || !to ? <div className={cls}>{inner}</div> : <Link href={to} className={cls}>{inner}</Link>;
+  return cancelled || off || !to ? <div className={cls}>{inner}</div> : <Link href={to} className={cls}>{inner}</Link>;
 }
 
 /** What's on, day by day, on the radio and on video, with a line at the current time. */
 export default function SchedulePage() {
+  const { closed } = useRadio();
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [day, setDay] = useState<string | null>(null);
@@ -104,6 +109,11 @@ export default function SchedulePage() {
   return (
     <main className="page" style={{ maxWidth: 1100 }}>
       <h1 className="h1">Schedule</h1>
+      {closed && (
+        <p className="closednote" role="status">
+          The webradio is temporarily closed. Radio shows won&apos;t air until it reopens.
+        </p>
+      )}
       {entries === null ? (
         <div className="ph-box" style={{ height: 240, marginTop: 32 }} aria-label="Loading" />
       ) : (
@@ -124,7 +134,7 @@ export default function SchedulePage() {
                 {d.isToday && nowAfter === 0 && <NowLine now={now} />}
                 {d.list.map((e, i) => (
                   <div key={e.id + e.start}>
-                    <Slot e={e} now={now} />
+                    <Slot e={e} now={now} closed={closed} />
                     {d.isToday && i === nowAfter - 1 && <NowLine now={now} />}
                   </div>
                 ))}
@@ -132,7 +142,7 @@ export default function SchedulePage() {
               </section>
             );
           })}
-          <p className="note">Between shows, the radio plays music around the clock.</p>
+          {!closed && <p className="note">Between shows, the radio plays music around the clock.</p>}
         </>
       )}
     </main>

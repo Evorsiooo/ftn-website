@@ -27,6 +27,7 @@ import {
   startSession,
   studioPoll,
 } from "@/lib/radio/studio";
+import { radioOpen } from "@/lib/radio/open";
 
 export const runtime = "edge";
 
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const op = String(body.op ?? "");
   try {
+    if ((op === "start" || op === "join") && !(await radioOpen(db))) throw new StudioError("The radio is closed. Open it in Settings > Radio first.", 409);
     if (op === "start") {
       if (await overCap(db)) throw new StudioError("This month's voice allowance is used up: the Studio can't go on air until next month.", 429);
       await startSession(db, user, body);

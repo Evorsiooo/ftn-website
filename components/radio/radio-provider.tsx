@@ -40,6 +40,8 @@ export interface RadioContextValue extends RadioPlayer {
   voiceError: string | null;
   /** The people on air talking right now (their ids in program.studio.voices). */
   speaking: string[];
+  /** The webradio is closed (Settings > Radio): nothing plays and no player is offered. */
+  closed: boolean;
 }
 
 const RadioContext = createContext<RadioContextValue | null>(null);
@@ -73,9 +75,12 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
   const isPopout = pathname.startsWith("/plus/radio/popout");
   const [started, setStarted] = useState(false);
   // checked once the radio has been started here, and on the radio pages
-  const watching = webradioEnabled && (started || pathname.startsWith("/plus/radio") || /^\/embed\/[^/]+\/radio(\/|$)/.test(pathname) || pathname.startsWith("/admin/radio") || pathname.startsWith("/admin/schedule/studio"));
-  const icecast = useRadioSource(watching);
-  const { program, airing } = useRadioProgram(watching);
+  const watching = started || pathname === "/plus" || pathname === "/plus/schedule" || pathname.startsWith("/plus/radio") || /^\/embed\/[^/]+\/radio(\/|$)/.test(pathname) || pathname.startsWith("/admin/radio") || pathname.startsWith("/admin/schedule");
+  const live_ = useRadioSource(watching);
+  const icecast = live_.source;
+  // radio/live.json is the fresher of the two (the settings are read once, and cached)
+  const closed = live_.closed ?? !webradioEnabled;
+  const { program, airing } = useRadioProgram(watching && !closed);
   // an OBS show on Icecast wins; then a scheduled stream show; otherwise the AutoDJ (with any Studio show)
   const showStream = airing?.plays === "stream" && airing.stream ? airing.stream : null;
   const source = icecast === "icecast" ? "icecast" : showStream ? "stream" : "autodj";
@@ -95,6 +100,12 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
     ownMic: own?.mic ?? null,
     voiceDuck: player.voiceDuck,
   });
+  // closing the radio stops whoever is listening
+  const stopPlayer = player.stop;
+  const playerOn = player.localStatus !== "idle";
+  useEffect(() => {
+    if (closed && playerOn) stopPlayer();
+  }, [closed, playerOn, stopPlayer]);
   const [dismissed, setDismissed] = useState(false);
   const [full, setFull] = useState(false);
   const replay = useReplayPlayer({
@@ -120,7 +131,7 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
   }, [live]);
 
   const hiddenHere = HIDDEN_ON.some((p) => pathname === p || pathname.startsWith(p + "/"));
-  const sessionActive = webradioEnabled && started && !dismissed;
+  const sessionActive = !closed && started && !dismissed;
   // a replay in the player shows in the bar everywhere but on its own page (and the popout and embeds)
   const replayId = replay.current?.replay.id;
   const replayBar = !!replayId && !radioOn && pathname !== `/plus/radio/replays/${replayId}` && !isPopout && !pathname.startsWith("/embed") && !pathname.startsWith("/api");
@@ -136,7 +147,7 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
   // Lock-screen and media-key controls follow whichever window is actually playing.
   // (Pages with their own full player register their own handlers.)
   useMediaSession(showMini ? info : null, {
-    onToggle: showMini ? () => (live ? player.stop() : player.play()) : undefined,
+    onToggle: showMini && !closed ? () => (live ? player.stop() : player.play()) : undefined,
   });
 
   // The mini player lifts other bottom-anchored UI (see PlusMiniBar) out of its way.
@@ -152,6 +163,9 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<RadioContextValue>(
     () => ({
       ...player,
+      // closed: every Listen button, key and lock-screen control does nothing
+      play: closed ? () => {} : player.play,
+      closed,
       streamUrl,
       info,
       sessionActive,
@@ -175,18 +189,18 @@ export function RadioProvider({ children }: { children: React.ReactNode }) {
         setDismissed(true);
       },
     }),
-    [player.status, player.localStatus, player.remotePlaying, player.pendingSince, player.volume, player.muted, player.source, player.song, player.listeners, player.ducked, streamUrl, info, sessionActive, showMini, live, full, program, airing, voiceError, speaking.join(","), replayBar]
+    [player.status, player.localStatus, player.remotePlaying, player.pendingSince, player.volume, player.muted, player.source, player.song, player.listeners, player.ducked, streamUrl, info, sessionActive, showMini, live, full, program, airing, voiceError, speaking.join(","), replayBar, closed]
   );
 
   return (
     <RadioContext.Provider value={value}>
       <ReplayContext.Provider value={replay}>
       {children}
-      {(showMini || replayBar || full) && (
+      {(showMini || replayBar || (full && !closed)) && (
         <div className={`fp fp-lite${pathname.startsWith("/plus") ? "" : " fp-site"}`}>
           {showMini && <PlayerBar />}
           {replayBar && <ReplayBar />}
-          {full && <FullScreen />}
+          {full && !closed && <FullScreen />}
         </div>
       )}
       </ReplayContext.Provider>

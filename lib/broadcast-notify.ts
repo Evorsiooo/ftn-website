@@ -4,6 +4,7 @@ import { broadcasts } from "@/db/schema";
 import { FEED_CHANNELS, FTN_PLUS_EMOJI, discordApi, siteUrl } from "@/lib/discord";
 import { expandOccurrences } from "@/lib/schedule-core";
 import { loadShowsAndBroadcasts } from "@/lib/schedule";
+import { getStreamConfig } from "@/lib/radio";
 
 // An airing is announced if it started within this window; older ones (e.g. after an outage) are skipped.
 const WINDOW_MS = 10 * 60 * 1000;
@@ -47,11 +48,13 @@ export async function dispatchGoLiveNotifications(db: DbClient, now = new Date()
   const candidates = list.filter((b) => b.notify && b.notifyRoStates.length > 0 && b.status === "scheduled");
   const results: { id: string; sent: number }[] = [];
   if (candidates.length === 0) return results;
+  // while the radio is closed, a radio-only airing doesn't happen, so it isn't announced
+  const open = (await getStreamConfig(db)).webradioEnabled;
 
   const rows = await db.select({ id: broadcasts.id, last: broadcasts.lastNotifiedAt }).from(broadcasts);
   const lastById = new Map(rows.map((r) => [r.id, r.last]));
 
-  const occurrences = expandOccurrences(shows, candidates, new Date(now.getTime() - WINDOW_MS), now, false).filter(
+  const occurrences = expandOccurrences(shows, open ? candidates : candidates.filter((b) => b.onStream), new Date(now.getTime() - WINDOW_MS), now, false).filter(
     (o) => o.start <= now && o.start.getTime() >= now.getTime() - WINDOW_MS
   );
   for (const o of occurrences) {
