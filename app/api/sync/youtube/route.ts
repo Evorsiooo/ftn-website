@@ -86,10 +86,9 @@ export async function GET(request: NextRequest) {
     }
 
     // If authenticated admin or valid cron secret: bypass cooldown.
-    // If public trigger (external cron, GitHub Actions, uptime ping): enforce 60s cooldown to prevent API exhaustion.
+    // If public trigger (external cron, GitHub Actions, uptime ping): enforce the sync cooldown to prevent API exhaustion.
     const result = await syncAllConfiguredChannels(db, {
       force: forceSync,
-      cooldownMs: 60 * 1000,
     });
 
     return NextResponse.json(result);

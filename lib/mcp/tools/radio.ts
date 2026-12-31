@@ -69,7 +69,7 @@ export const radioTools: ToolDef[] = [
   {
     name: "get_schedule",
     title: "Radio and stream schedule",
-    description: "All shows and their airings (weekly and one-off), with ids, times, what the radio plays and Discord go-live settings.",
+    description: "All shows and their airings (weekly and one-off), with ids, times, what the radio plays and Discord go-live settings. Ids starting yt_ were added from an upcoming YouTube stream: a changed title or time stops YouTube updating it, and a deleted one is not added again.",
     input: {},
     kind: "read",
     run: (ctx) => ctx.call(broadcastsRoute.GET, { path: "/api/admin/broadcasts" }),

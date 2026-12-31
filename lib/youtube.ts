@@ -1,6 +1,7 @@
 import { DbClient } from "@/db";
 import { videos, siteSettings } from "@/db/schema";
 import { eq, and, or, sql } from "drizzle-orm";
+import { syncUpcomingSchedule, trackedStreamIds, type YouTubeRun } from "@/lib/youtube-schedule";
 
 /** YouTube's ISO 8601 length ("PT1H2M3S", "P1DT2H") in seconds; 0 when missing. */
 export function isoDurationSeconds(iso: unknown): number {
@@ -359,13 +360,14 @@ export async function verifyActiveLives(
 
 /**
  * Synchronizes a YouTube channel feed into Cloudflare D1.
- * Uses official Uploads playlist (zero indexing delay, 1 quota unit), active livestream search,
- * batch metadata hydration, and seamless RSS feed fallback.
+ * Uses official Uploads playlist (zero indexing delay, 1 quota unit), batch metadata hydration,
+ * and seamless RSS feed fallback. No search.list: YouTube allows only 100 searches a day.
  */
 export async function syncYouTubeChannel(
   db: DbClient,
   channelInput: string,
-  apiKey?: string
+  apiKey?: string,
+  run?: YouTubeRun
 ): Promise<number> {
   const key = apiKey || process.env.YOUTUBE_API_KEY;
   if (!channelInput || channelInput === "FTN_OFFICIAL") {
@@ -381,6 +383,8 @@ export async function syncYouTubeChannel(
     }
 
     const { channelId, channelTitle, channelHandle, channelLogoUrl, uploadsPlaylistId } = resolved;
+
+    run?.channelIds.add(channelId);
 
     // Update existing videos in DB with latest channel info (avatar, title, handle)
     if (channelLogoUrl || channelTitle || channelHandle) {
@@ -427,22 +431,18 @@ export async function syncYouTubeChannel(
       }
     }
 
-    // 3. Specifically query for active ongoing livestream broadcasts
-    if (key && channelId) {
+    // 3. Streams that may have dropped out of the 50 newest uploads: the ones already shown as live,
+    // and the ones on the schedule that haven't ended.
+    if (key) {
       try {
-        const liveRes = await fetch(
-          `https://www.googleapis.com/youtube/v3/search?key=${key}&channelId=${encodeURIComponent(
-            channelId
-          )}&part=id&eventType=live&type=video&maxResults=5`
-        );
-        if (liveRes.ok) {
-          const liveData = (await liveRes.json()) as any;
-          (liveData.items || []).forEach((item: any) => {
-            if (item.id?.videoId) collectedVideoIds.add(item.id.videoId);
-          });
-        }
-      } catch (liveErr) {
-        console.warn("Live search error:", liveErr);
+        const shownLive = await db
+          .select({ youtubeId: videos.youtubeId })
+          .from(videos)
+          .where(and(eq(videos.channelId, channelId), eq(videos.isLive, true)));
+        shownLive.forEach((v) => collectedVideoIds.add(v.youtubeId));
+        (await trackedStreamIds(db, channelId)).forEach((id) => collectedVideoIds.add(id));
+      } catch (trackErr) {
+        console.warn("Tracked stream lookup error:", trackErr);
       }
     }
 
@@ -456,16 +456,19 @@ export async function syncYouTubeChannel(
           const videosRes = await fetch(
             `https://www.googleapis.com/youtube/v3/videos?key=${key}&id=${chunk.join(
               ","
-            )}&part=snippet,liveStreamingDetails,contentDetails`
+            )}&part=snippet,liveStreamingDetails,contentDetails,status`
           );
 
           if (videosRes.ok) {
             const videosData = (await videosRes.json()) as any;
             if (Array.isArray(videosData.items)) {
+              // for the schedule: what was asked about, and what YouTube answered
+              chunk.forEach((id) => run?.asked.set(id, channelId));
               videosData.items.forEach((item: any) => {
+                run?.items.set(item.id, { item, channelId, channelTitle, channelHandle, channelLogoUrl });
                 const isLive = item.snippet?.liveBroadcastContent === "live";
                 const isUpcoming = item.snippet?.liveBroadcastContent === "upcoming";
-                if (isUpcoming) return; // Skip upcoming unscheduled placeholders
+                if (isUpcoming) return; // not a video yet: it goes on the schedule (lib/youtube-schedule.ts)
 
                 const isStream = isLive || Boolean(item.liveStreamingDetails);
                 const videoType = isLive ? "livestream" : isStream ? "livestream" : "video";
@@ -624,7 +627,8 @@ export async function syncAllConfiguredChannels(
   message: string;
   skipped?: boolean;
 }> {
-  const cooldownMs = options?.cooldownMs ?? 60 * 1000; // Default: 60s cooldown
+  // 4 minutes: at 3 quota units per channel this stays under YouTube's 10,000 a day however busy the site is
+  const cooldownMs = options?.cooldownMs ?? 4 * 60 * 1000;
 
   // 1. Check cooldown unless forced
   if (!options?.force) {
@@ -699,9 +703,10 @@ export async function syncAllConfiguredChannels(
   }
 
   // 3. Execute channel sync across all channels concurrently
+  const run: YouTubeRun = { items: new Map(), asked: new Map(), channelIds: new Set() };
   const results = await Promise.allSettled(
     targetChannels.map(async (channel) => {
-      const count = await syncYouTubeChannel(db, channel, options?.apiKey);
+      const count = await syncYouTubeChannel(db, channel, options?.apiKey, run);
       return { channel, count };
     })
   );
@@ -719,6 +724,13 @@ export async function syncAllConfiguredChannels(
       console.warn(`Sync error for channel ${chan}:`, res.reason);
       channelResults.push({ channel: chan, count: 0 });
     }
+  }
+
+  // Upcoming streams on the schedule; a failure here never fails the video sync
+  try {
+    await syncUpcomingSchedule(db, run, { targets: targetChannels, apiKey: options?.apiKey });
+  } catch (schedErr) {
+    console.error("Upcoming stream schedule sync failed:", schedErr);
   }
 
   // 4. Update last sync timestamp in siteSettings only AFTER sync completes
