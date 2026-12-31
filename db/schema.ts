@@ -273,6 +273,22 @@ export const broadcasts = sqliteTable("broadcasts", {
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull().$defaultFn(() => new Date()),
 });
 
+// Streams the YouTube sync put on the schedule (lib/youtube-schedule.ts). The broadcast's id is
+// `yt_<youtubeId>`; title and times here are what the sync last wrote, so a staff change is recognised.
+export const youtubeSchedule = sqliteTable(
+  "youtube_schedule",
+  {
+    youtubeId: text("youtube_id").primaryKey(),
+    channelId: text("channel_id").notNull(),
+    // active: on the schedule. done: ended. stale: never went live. dismissed: staff removed it.
+    state: text("state", { enum: ["active", "done", "stale", "dismissed"] }).notNull().default("active"),
+    title: text("title").notNull(),
+    startsAt: integer("starts_at", { mode: "timestamp" }).notNull(),
+    endsAt: integer("ends_at", { mode: "timestamp" }).notNull(),
+  },
+  (t) => [index("youtube_schedule_state_idx").on(t.state, t.channelId)]
+);
+
 // 11a. Organizers (advertisers that own one or more ads)
 export const organizers = sqliteTable("organizers", {
   id: text("id").primaryKey(),
