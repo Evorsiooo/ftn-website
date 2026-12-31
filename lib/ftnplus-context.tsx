@@ -1,5 +1,6 @@
 "use client";
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
+import { usePlusNowPoll } from "@/components/plus-promo/use-plus-now";
 import { SwimlaneVideo } from "@/components/ott/ott-swimlane";
 
 export interface CustomSwimlaneData {
@@ -16,6 +17,8 @@ export interface FTNPlusContextType {
   customSwimlanes: CustomSwimlaneData[];
   allVideos: any[];
   loadingLibrary: boolean;
+  /** The streams live right now (up to 3), re-checked while the page is open; null until first known. */
+  liveIds: string[] | null;
   error: string | null;
   refreshLibrary: () => Promise<void>;
 }
@@ -31,10 +34,14 @@ export function FTNPlusProvider({ children }: { children: React.ReactNode }) {
   const [loadingLibrary, setLoadingLibrary] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchVideos = useCallback(async (retryCount = 0) => {
+  const fetchVideos = useCallback(async (retryCount = 0, live?: string) => {
     try {
       setError(null);
-      const res = await fetch("/api/plus/videos");
+      // `live` names the streams now on, so the edge cache can't answer with the list from before they changed.
+      const res =
+        live === undefined
+          ? await fetch("/api/plus/videos")
+          : await fetch(`/api/plus/videos?live=${encodeURIComponent(live)}`, { cache: "no-store" });
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -78,7 +85,7 @@ export function FTNPlusProvider({ children }: { children: React.ReactNode }) {
       // Automatic retry with exponential backoff if initial attempt fails
       if (retryCount < 2) {
         setTimeout(() => {
-          fetchVideos(retryCount + 1);
+          fetchVideos(retryCount + 1, live);
         }, (retryCount + 1) * 800);
       } else {
         setError(err?.message || "Failed to load library");
@@ -91,6 +98,24 @@ export function FTNPlusProvider({ children }: { children: React.ReactNode }) {
     fetchVideos();
   }, [fetchVideos]);
 
+  // A stream started or ended since the library was loaded: load it again.
+  const { data: now, loaded: nowLoaded } = usePlusNowPoll();
+  const nowKey = nowLoaded ? now.live.map((v) => v.id).sort().join(",") : null;
+  const liveIds = React.useMemo(() => (nowKey === null ? null : nowKey.split(",").filter(Boolean)), [nowKey]);
+  const reloadedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!liveIds || loadingLibrary) return;
+    const shown = new Set<string>(allVideos.filter((v: any) => v.isLive).map((v: any) => v.youtubeId || v.id));
+    // /api/plus/now names at most 3, so with 3 a longer list in the library is not a difference.
+    const same = liveIds.every((id) => shown.has(id)) && (liveIds.length >= 3 || shown.size === liveIds.length);
+    if (same) {
+      reloadedFor.current = null;
+    } else if (reloadedFor.current !== nowKey) {
+      reloadedFor.current = nowKey;
+      fetchVideos(0, nowKey!);
+    }
+  }, [liveIds, nowKey, allVideos, loadingLibrary, fetchVideos]);
+
   return (
     <FTNPlusContext.Provider
       value={{
@@ -100,6 +125,7 @@ export function FTNPlusProvider({ children }: { children: React.ReactNode }) {
         customSwimlanes,
         allVideos,
         loadingLibrary,
+        liveIds,
         error,
         refreshLibrary: async () => fetchVideos(0),
       }}
