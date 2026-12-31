@@ -18,7 +18,7 @@ type Page = "site" | "access" | "radio" | "connections" | "ai";
 
 /** The sections each settings page owns, so its save bar only saves what is on it. */
 const PAGE_SECTIONS: Record<Page, string[]> = {
-  site: ["donation", "links"],
+  site: ["donation", "sports", "links"],
   access: ["signin", "gates"],
   radio: ["stream", "station", "icecast", "rotation"],
   connections: ["art"],
@@ -110,6 +110,14 @@ function SitePage({ c }: { c: SiteConfig }) {
       <Section title="Donation banner">
         <Line label="Show the “FTN needs your help!” banner on the homepage" help={c.donationBannerEnabled ? "Visitors see the appeal." : "Hidden from visitors."}>
           <Switch checked={c.donationBannerEnabled} onChange={c.setDonationBannerEnabled} label="Show donation banner" />
+        </Line>
+      </Section>
+      <Section title="Sports">
+        <Line
+          label="Ooferr Sports is the main Sports page"
+          help={c.ooferrMainSports ? "Sports on FTN+ opens their hub. FTN's own leagues are listed under it." : "Sports on FTN+ lists FTN's leagues, with a link to their hub."}
+        >
+          <Switch checked={c.ooferrMainSports} onChange={c.setOoferrMainSports} label="Ooferr Sports as the main Sports page" />
         </Line>
       </Section>
       <Section title="Links" desc="The Discord button in the navigation bar and the links in the footer.">

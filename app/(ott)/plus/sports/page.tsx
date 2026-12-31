@@ -4,11 +4,56 @@ export const runtime = "edge";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { broadcastLabel, fmtDay, fmtTime, indexTeams, roundTitle } from "@/components/sports/sports-ui";
-import { useSportsData } from "@/lib/use-sports-data";
+import { useSportsData, type SportsLeague } from "@/lib/use-sports-data";
+import { useSiteConfig } from "@/lib/site-config-context";
 import { LeagueArt } from "@/components/plus/sports";
-import { OoferrStrip, OOFERR_HUB } from "@/components/plus/ooferr";
+import { OoferrHub, OoferrStrip, OOFERR_HUB } from "@/components/plus/ooferr";
 
-export default function SportsHubPage() {
+export default function SportsPage() {
+  const { ooferrMainSports, loaded } = useSiteConfig();
+  if (!loaded) return <main className="page" />;
+  return ooferrMainSports ? <OoferrMain /> : <SportsHub />;
+}
+
+/** Ooferr's hub as the Sports page (Settings > Site), with FTN's own leagues under it. */
+function OoferrMain() {
+  const { data } = useSportsData();
+  return (
+    <OoferrHub>
+      {data.leagues.length > 0 && (
+        <>
+          <h2 className="h2" style={{ margin: "40px 0 16px" }}>
+            FTN leagues
+          </h2>
+          <Leagues leagues={data.leagues} />
+        </>
+      )}
+    </OoferrHub>
+  );
+}
+
+function Leagues({ leagues }: { leagues: SportsLeague[] }) {
+  return (
+    <div className="leagues">
+      {leagues.map((l) => (
+        <Link key={l.id} href={`/plus/sports/${l.slug}`} className="league">
+          <LeagueArt league={l} />
+          <div className="copy">
+            {l.logoUrl && <img src={l.logoUrl} alt="" />}
+            <div style={{ minWidth: 0 }}>
+              <div className="n">{l.name}</div>
+              <div className="s">
+                {l.sport} · {l.season}
+              </div>
+            </div>
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+function SportsHub() {
   const { data, loading, error } = useSportsData();
   const teams = useMemo(() => indexTeams(data), [data]);
   const leagues = useMemo(() => new Map(data.leagues.map((l) => [l.id, l])), [data.leagues]);
@@ -37,22 +82,7 @@ export default function SportsHubPage() {
       ) : data.leagues.length === 0 ? (
         <div className="empty">{error ? "Sports couldn't load. Check your connection and try again." : "Leagues and fixtures show up here once they're set up."}</div>
       ) : (
-        <div className="leagues">
-          {data.leagues.map((l) => (
-            <Link key={l.id} href={`/plus/sports/${l.slug}`} className="league">
-              <LeagueArt league={l} />
-              <div className="copy">
-                {l.logoUrl && <img src={l.logoUrl} alt="" />}
-                <div style={{ minWidth: 0 }}>
-                  <div className="n">{l.name}</div>
-                  <div className="s">
-                    {l.sport} · {l.season}
-                  </div>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <Leagues leagues={data.leagues} />
       )}
 
       {upcoming.length > 0 && (

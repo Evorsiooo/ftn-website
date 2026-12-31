@@ -64,11 +64,12 @@ const GROUPS: { group: Competition["group"]; name: string; logo?: string; link: 
   { group: "bfc", name: "BFC", logo: "bfc.png", link: ["League tables", "/standings"] },
   { group: "prospects", name: "Prospects", logo: "prospects.png", link: ["League tables", "/standings"] },
   { group: "rmma", name: "RMMA", logo: "rmma.png", link: ["Rankings", "/rankings"] },
-  { group: "hockey", name: "Hockey", link: ["Ooferr Sports", "/"] },
+  { group: "bmhl", name: "BMHL", logo: "bmhl.png", link: ["Ooferr Sports", "/"] },
   { group: "other", name: "More", link: ["Ooferr Sports", "/"] },
 ];
 
-export function OoferrHub() {
+/** The hub. `children` go under it: FTN's own leagues when the hub is the main Sports page. */
+export function OoferrHub({ children }: { children?: React.ReactNode }) {
   const { loadingLibrary } = useFTNPlus();
   const { videos, upcoming, linkFor } = useOoferr();
   const top = videos.find((v) => v.live) ?? videos[0];
@@ -113,16 +114,25 @@ export function OoferrHub() {
           <h2 className="h2" style={{ margin: "40px 0 16px" }}>
             Coming up
           </h2>
-          <div className="oo-next">
+          {/* the same rows as "Coming up" on the Sports page */}
+          <div className="upnexts">
             {upcoming.map((a) => {
-              const c = competition(a.title);
               const t = ooferrTarget(a.title, ooferrLink(a.description));
               return (
-                <div key={a.id} style={{ borderTopColor: c.color }}>
-                  <div className="when">{when(a.start)}</div>
-                  <div className="t">{matchName(a.title)}</div>
-                  <Out href={t.href}>{[c.name, t.label.toLowerCase()].filter(Boolean).join(" ")}</Out>
-                </div>
+                <a key={a.id} href={t.href} className="upnext" target="_blank" rel="noopener noreferrer">
+                  <div className="num" style={{ font: "600 15px/1.3 var(--body)" }}>
+                    {dayFmt.format(new Date(a.start))}
+                    <br />
+                    <span className="muted">{fmtTime(a.start)}</span>
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ font: "700 18px/1.25 var(--body)" }}>{matchName(a.title)}</div>
+                    <div className="muted" style={{ fontSize: 14 }}>
+                      {[competition(a.title).name, t.label].filter(Boolean).join(" · ")}
+                      <ExternalIcon />
+                    </div>
+                  </div>
+                </a>
               );
             })}
           </div>
@@ -153,6 +163,7 @@ export function OoferrHub() {
           </section>
         );
       })}
+      {children}
     </main>
   );
 }

@@ -62,6 +62,7 @@ export function useSiteConfig(opts: { people?: boolean; videos?: boolean } = {})
 
   // Access & Authentication Mode
   const [allowSignIn, setAllowSignIn] = useState(true);
+  const [ooferrMainSports, setOoferrMainSports] = useState(false);
   const [authMode, setAuthMode] = useState<"roblox" | "credentials">("roblox");
   const [ftnPlusAccess, setFtnPlusAccess] = useState<"public" | "members_only">("public");
   const [tiplineAccess, setTiplineAccess] = useState<"public" | "members_only">("public");
@@ -168,7 +169,7 @@ export function useSiteConfig(opts: { people?: boolean; videos?: boolean } = {})
   const [purgingVideos, setPurgingVideos] = useState(false);
 
   const payloadJson = JSON.stringify({
-    streamUrlInput, statusJsonInput, webradioToggle, allowSignIn, authMode, ftnPlusAccess, tiplineAccess, reportsAccess, discordUrl, socialLinks,
+    streamUrlInput, statusJsonInput, webradioToggle, allowSignIn, authMode, ftnPlusAccess, tiplineAccess, reportsAccess, ooferrMainSports, discordUrl, socialLinks,
     bannedWordsInput, youtubeChannels, twitchChannels, hiddenFeaturedChannels, hiddenTrendingChannels, swimlanes, hiddenVideoIds, autoModEnabled,
     donationBannerEnabled, autoModThreshold, autoModMuteDuration, radioPublic, radioSecure,
   });
@@ -187,6 +188,7 @@ export function useSiteConfig(opts: { people?: boolean; videos?: boolean } = {})
     icecast: { label: "Icecast", sec: ["icecastAdminUrl", "icecastUsername", "icecastPassword", "icecastMount"] },
     rotation: { label: "Password rotation", sec: ["rotationEndpointUrl", "rotationEndpointToken", "rotationFrequencyHours", "rotationTimeUtc", "discordWebhookUrl"] },
     art: { label: "Album art", pub: ["defaultArtUrl"], sec: ["lastFmApiKey", "fanartTvApiKey", "artPriority"] },
+    sports: { label: "Sports page", keys: ["ooferrMainSports"] },
     signin: { label: "Sign-in", keys: ["allowSignIn", "authMode"] },
     gates: { label: "Access gates", keys: ["ftnPlusAccess", "tiplineAccess", "reportsAccess"] },
     automod: { label: "Auto-moderation", keys: ["autoModEnabled", "autoModThreshold", "autoModMuteDuration"] },
@@ -200,7 +202,7 @@ export function useSiteConfig(opts: { people?: boolean; videos?: boolean } = {})
   const setters: Record<string, (v: any) => void> = {
     donationBannerEnabled: setDonationBannerEnabled, discordUrl: setDiscordUrl, socialLinks: setSocialLinks, streamUrlInput: setStreamUrlInput,
     statusJsonInput: setStatusJsonInput, webradioToggle: setWebradioToggle, allowSignIn: setAllowSignIn, authMode: setAuthMode,
-    ftnPlusAccess: setFtnPlusAccess, tiplineAccess: setTiplineAccess, reportsAccess: setReportsAccess, autoModEnabled: setAutoModEnabled, autoModThreshold: setAutoModThreshold,
+    ftnPlusAccess: setFtnPlusAccess, tiplineAccess: setTiplineAccess, reportsAccess: setReportsAccess, ooferrMainSports: setOoferrMainSports, autoModEnabled: setAutoModEnabled, autoModThreshold: setAutoModThreshold,
     autoModMuteDuration: setAutoModMuteDuration, bannedWordsInput: setBannedWordsInput, youtubeChannels: setYoutubeChannels, twitchChannels: setTwitchChannels,
     hiddenFeaturedChannels: setHiddenFeaturedChannels, hiddenTrendingChannels: setHiddenTrendingChannels, hiddenVideoIds: setHiddenVideoIds, swimlanes: setSwimlanes,
   };
@@ -284,6 +286,7 @@ export function useSiteConfig(opts: { people?: boolean; videos?: boolean } = {})
           if (data.statusJson) setStatusJsonInput(data.statusJson);
           if (data.webradioEnabled !== undefined) setWebradioToggle(data.webradioEnabled);
           if (data.allowSignIn !== undefined) setAllowSignIn(data.allowSignIn);
+          setOoferrMainSports(data.ooferrMainSports === true);
           if (data.authMode) setAuthMode(data.authMode);
           if (data.ftnPlusAccess) setFtnPlusAccess(data.ftnPlusAccess);
           if (data.tiplineAccess) setTiplineAccess(data.tiplineAccess);
@@ -899,6 +902,7 @@ export function useSiteConfig(opts: { people?: boolean; videos?: boolean } = {})
           ftnPlusAccess,
           tiplineAccess,
           reportsAccess,
+          ooferrMainSports,
           discordUrl: discordUrl.trim(),
           socialLinks,
           bannedWords: bannedWordsInput,
@@ -977,6 +981,8 @@ export function useSiteConfig(opts: { people?: boolean; videos?: boolean } = {})
     setRadioSecure,
     allowSignIn,
     setAllowSignIn,
+    ooferrMainSports,
+    setOoferrMainSports,
     authMode,
     setAuthMode,
     ftnPlusAccess,
