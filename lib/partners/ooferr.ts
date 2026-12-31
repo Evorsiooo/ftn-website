@@ -5,31 +5,26 @@ export const OOFERR_SITE = "https://ooferr-sports.vercel.app";
 export const OOFERR_CHANNEL_ID = "UCUeecf085TlKx_W0x27A22A";
 export const OOFERR_ART = "/partners/ooferr";
 
-export type Competition = { group: "bfc" | "prospects" | "rmma" | "hockey" | "other"; name: string | null; path: string; color: string };
-
-const BFC = "#f26522";
-const PROSPECTS = "#aa00ff";
-const RMMA = "#e20105";
-const BLUE = "#2020cf";
+export type Competition = { group: "bfc" | "prospects" | "rmma" | "bmhl" | "other"; name: string | null; path: string };
 
 /** Which competition a broadcast belongs to, read from its title, and that competition's page on their site. */
 export function competition(title: string): Competition {
   const t = title || "";
   const side = /\bnorth\b/i.test(t) ? "North" : /\bsouth\b/i.test(t) ? "South" : null;
-  const league = (group: Competition["group"], name: string, slug: string, color: string): Competition => ({ group, name, path: `/league/${slug}`, color });
-  if (/\b(BMHL|LNH)\b|hockey/i.test(t)) return { group: "hockey", name: null, path: "/", color: BLUE };
-  if (/\bRMMA\b/i.test(t)) return league("rmma", "RMMA", "rmma", RMMA);
+  const league = (group: Competition["group"], name: string, slug: string): Competition => ({ group, name, path: `/league/${slug}` });
+  if (/\bBMHL\b/i.test(t)) return { group: "bmhl", name: "BMHL", path: "/" };
+  if (/\bRMMA\b/i.test(t)) return league("rmma", "RMMA", "rmma");
   if (/prospects|\bBFP\b/i.test(t)) {
     return side
-      ? league("prospects", `Prospects ${side}`, `blox-football-prospects-${side.toLowerCase()}`, PROSPECTS)
-      : { group: "prospects", name: "Prospects", path: "/standings", color: PROSPECTS };
+      ? league("prospects", `Prospects ${side}`, `blox-football-prospects-${side.toLowerCase()}`)
+      : { group: "prospects", name: "Prospects", path: "/standings" };
   }
-  if (/division two|\bD2[NS]\b/i.test(t) && side) return league("bfc", `BFC Division Two ${side}`, `bfc-division-two-${side.toLowerCase()}`, BFC);
-  if (/BFC.*division one|division one.*BFC|\bBFCD1\b/i.test(t)) return league("bfc", "BFC Division One", "bfc-division-one", BFC);
-  if (/BFC vase/i.test(t)) return league("bfc", "BFC Vase", "bfc-vase", BFC);
-  if (/BFC cup/i.test(t)) return league("bfc", "BFC Cup", "bfc-cup", BFC);
-  if (/\bBFC\b/i.test(t)) return { group: "bfc", name: "BFC", path: "/standings", color: BFC };
-  return { group: "other", name: null, path: "/", color: BLUE };
+  if (/division two|\bD2[NS]\b/i.test(t) && side) return league("bfc", `BFC Division Two ${side}`, `bfc-division-two-${side.toLowerCase()}`);
+  if (/BFC.*division one|division one.*BFC|\bBFCD1\b/i.test(t)) return league("bfc", "BFC Division One", "bfc-division-one");
+  if (/BFC vase/i.test(t)) return league("bfc", "BFC Vase", "bfc-vase");
+  if (/BFC cup/i.test(t)) return league("bfc", "BFC Cup", "bfc-cup");
+  if (/\bBFC\b/i.test(t)) return { group: "bfc", name: "BFC", path: "/standings" };
+  return { group: "other", name: null, path: "/" };
 }
 
 /** "BFC on Ooferr Sports | Kingsley United vs Holy City | BFC Division Two North" → the two sides. */

@@ -765,7 +765,7 @@ body:has(.fp-site .pbar) { padding-bottom: var(--fp-bar-h, 76px); }
 /* ---- Ooferr Sports (partner) ---- */
 .fp .oo-ext { display: inline-block; vertical-align: -2px; margin-left: 6px; }
 .fp .oo-btn { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px; background: #fff; color: #0c1018; font: 700 15px/1 var(--body); white-space: nowrap; }
-.fp .oo-band { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 44px 40px; border-radius: 20px; background: #000015 url(/partners/ooferr/wave.jpg) right center / auto 100% no-repeat; }
+.fp .oo-band { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 44px 40px; border-radius: 20px; background: #000015 url(/partners/ooferr/wave.jpg) center / cover no-repeat; }
 .fp .oo-band h1 { margin: 0; min-width: 0; }
 .fp .oo-band h1 img { display: block; height: 64px; max-width: 100%; object-fit: contain; }
 .fp .oo-feat { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 32px; }
@@ -775,12 +775,6 @@ body:has(.fp-site .pbar) { padding-bottom: var(--fp-bar-h, 76px); }
 .fp .oo-feat .h2 { font-size: 34px; overflow-wrap: anywhere; }
 .fp .oo-feat p { color: var(--text-2); margin: 10px 0 16px; }
 .fp .oo-acts { display: flex; flex-wrap: wrap; gap: 10px; }
-.fp .oo-next { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.fp .oo-next > div { border: 1px solid var(--line); border-top: 3px solid; border-radius: 14px; padding: 18px; background: var(--surface); }
-.fp .oo-next .when { font: 700 13px/1 var(--body); color: var(--text-2); }
-.fp .oo-next .t { font: 800 20px/1.2 var(--title); margin: 10px 0 14px; }
-.fp .oo-next a, .fp .oo-head a { font: 700 14px/1.2 var(--body); color: var(--text-2); }
-.fp .oo-next a:hover, .fp .oo-head a:hover { color: var(--text); }
 .fp .oo-head { display: flex; align-items: center; gap: 14px; margin: 40px 0 16px; }
 .fp .oo-head img { height: 44px; max-width: 120px; object-fit: contain; }
 .fp .oo-head .h2 { flex: 1; min-width: 0; }
@@ -799,9 +793,9 @@ body:has(.fp-site .pbar) { padding-bottom: var(--fp-bar-h, 76px); }
 .fp .oo-logo { height: 34px; }
 .fp .oo-mark { background: #2020cf; padding: 3px; border-radius: 999px; }
 @media (max-width: 720px) {
-  .fp .oo-band { flex-direction: column; align-items: flex-start; padding: 28px 20px; background: linear-gradient(135deg, #2020cf, #000015); }
+  .fp .oo-band { flex-direction: column; align-items: flex-start; padding: 28px 20px; }
   .fp .oo-band h1 img { height: 40px; }
-  .fp .oo-feat, .fp .oo-next { grid-template-columns: minmax(0, 1fr); }
+  .fp .oo-feat { grid-template-columns: minmax(0, 1fr); }
   .fp .oo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .fp .oo-head img { height: 32px; }
   .fp .oo-head .h2 { font-size: 19px; }

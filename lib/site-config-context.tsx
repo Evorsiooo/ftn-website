@@ -15,6 +15,10 @@ interface SiteConfigContextType {
   reportsAccess: "public" | "members_only" | "off";
   discordUrl: string;
   socialLinks: SocialLink[];
+  /** Ooferr Sports is the main Sports page (Settings > Site). */
+  ooferrMainSports: boolean;
+  /** False until the saved settings have arrived, for pages that would otherwise flash the default. */
+  loaded: boolean;
 }
 
 const DEFAULTS: SiteConfigContextType = {
@@ -22,6 +26,8 @@ const DEFAULTS: SiteConfigContextType = {
   webradioEnabled: true,
   ftnPlusAccess: "public",
   reportsAccess: "public",
+  ooferrMainSports: false,
+  loaded: false,
   discordUrl: "https://discord.gg/ftn",
   socialLinks: [
     { id: "sl-discord", name: "Discord Server", url: "https://discord.gg/ftn" },
@@ -46,10 +52,12 @@ export function SiteConfigProvider({ children }: { children: React.ReactNode }) 
           ftnPlusAccess: data.ftnPlusAccess === "members_only" ? "members_only" : data.ftnPlusAccess === "public" ? "public" : prev.ftnPlusAccess,
           reportsAccess: data.reportsAccess === "members_only" || data.reportsAccess === "off" ? data.reportsAccess : "public",
           discordUrl: data.discordUrl || prev.discordUrl,
+          ooferrMainSports: data.ooferrMainSports === true,
+          loaded: true,
           socialLinks: Array.isArray(data.socialLinks) && data.socialLinks.length > 0 ? data.socialLinks : prev.socialLinks,
         }));
       })
-      .catch(() => {});
+      .catch(() => setConfig((prev) => ({ ...prev, loaded: true })));
   }, []);
 
   return <SiteConfigContext.Provider value={config}>{children}</SiteConfigContext.Provider>;
