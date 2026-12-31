@@ -20,7 +20,9 @@ export async function findUnlistedVideo(youtubeId: string) {
         .where(eq(youtubeSchedule.youtubeId, youtubeId))
         .limit(1);
       if (row?.title) {
-        return { title: row.title, channelTitle: row.channelTitle ?? "", channelLogoUrl: row.channelLogoUrl ?? "", channelId: row.channelId };
+        // staff can leave an entry without a channel name: ask YouTube for it
+        const channelTitle = row.channelTitle || (await oembed().catch(() => null))?.author_name || "";
+        return { title: row.title, channelTitle, channelLogoUrl: row.channelLogoUrl ?? "", channelId: row.channelId };
       }
     }
   } catch {}
