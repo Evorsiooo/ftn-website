@@ -367,7 +367,9 @@ export async function syncYouTubeChannel(
   db: DbClient,
   channelInput: string,
   apiKey?: string,
-  run?: YouTubeRun
+  run?: YouTubeRun,
+  /** Videos to ask about even if the uploads list doesn't have them yet. */
+  extraIds: string[] = []
 ): Promise<number> {
   const key = apiKey || process.env.YOUTUBE_API_KEY;
   if (!channelInput || channelInput === "FTN_OFFICIAL") {
@@ -407,7 +409,7 @@ export async function syncYouTubeChannel(
       } catch {}
     }
 
-    let collectedVideoIds = new Set<string>();
+    let collectedVideoIds = new Set<string>(extraIds);
     let videoItems: YouTubeVideoItem[] = [];
 
     // 2. Fetch recent videos from the channel's Uploads Playlist (1 quota unit, 0 search delay)

@@ -12,6 +12,7 @@ import { syncAllConfiguredChannels, isChannelMatching } from "@/lib/youtube";
 import { desc, eq } from "drizzle-orm";
 import { getRequestContext } from "@cloudflare/next-on-pages";
 import { plusHref, watchPath } from "@/lib/plus-links";
+import { HomeLiveRefresh } from "@/components/plus-promo/home-live-refresh";
 import { heroTitleSize } from "@/lib/hero-title";
 import { isPendingTwitchRecording } from "@/lib/twitch-id";
 import type { Metadata } from "next";
@@ -124,6 +125,7 @@ export default async function HomePage() {
 
   return (
     <div className="text-neutral-900 dark:text-white">
+      <HomeLiveRefresh shownLiveId={featuredVideo?.isLive ? featuredVideo.youtubeId || featuredVideo.id : null} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(homeJsonLd()) }} />
       {/* 1. Masthead hero: the featured FTN+ video on gold, the thumbnail breaking out of the band */}
       <section className="bg-brand text-brand-ink">
