@@ -336,7 +336,8 @@ export async function paxSenixMusixmatch(q: LyricsQuery, key: string): Promise<P
 
 // atomix.one (bad certificate), prjktla.workers.dev (worker deleted) and the
 // two vercel.app deployments (disabled, 402) were dropped on 2026-10-17.
-const MIRRORS = ['https://lyricsplus.prjktla.my.id', 'https://lyricsplus.binimum.org'];
+// prjktla.my.id was dropped on 2026-12-31: antivirus software (Norton) blocks it as a blacklisted address.
+const MIRRORS = ['https://lyricsplus.binimum.org'];
 let lastGoodMirror: string | null = null;
 
 interface LyricsPlusResponse {
