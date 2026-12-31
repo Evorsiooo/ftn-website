@@ -22,7 +22,7 @@ interface SiteConfigContextType {
 }
 
 const DEFAULTS: SiteConfigContextType = {
-  streamUrl: "https://icecast.ftnmedia.org/live.mp3",
+  streamUrl: "https://euno.cc/radio",
   webradioEnabled: true,
   ftnPlusAccess: "public",
   reportsAccess: "public",

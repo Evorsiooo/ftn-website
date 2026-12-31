@@ -275,10 +275,10 @@ function RadioPage({ c }: { c: SiteConfig }) {
         </Line>
         <div className="two">
           <Field label="Stream address" help="The .mp3 or .aac stream.">
-            <input className="input" value={c.streamUrlInput} onChange={(e) => c.setStreamUrlInput(e.target.value)} placeholder="https://icecast.ftnmedia.org/live.mp3" />
+            <input className="input" value={c.streamUrlInput} onChange={(e) => c.setStreamUrlInput(e.target.value)} placeholder="https://euno.cc/radio" />
           </Field>
           <Field label="Now-playing address" help="The stream server's status page (JSON).">
-            <input className="input" value={c.statusJsonInput} onChange={(e) => c.setStatusJsonInput(e.target.value)} placeholder="https://icecast.ftnmedia.org/status-json.xsl" />
+            <input className="input" value={c.statusJsonInput} onChange={(e) => c.setStatusJsonInput(e.target.value)} placeholder="https://euno.cc/status-json.xsl" />
           </Field>
         </div>
       </Section>
