@@ -282,6 +282,76 @@ export function linkKind(raw: string): { source: "youtube" | "soundcloud" | "spo
   return null;
 }
 
+// ---------- already in the library? ----------
+
+/** The video id of a single YouTube / YouTube Music link, or null. */
+export function youtubeId(raw: string): string | null {
+  try {
+    const url = new URL(raw.trim());
+    const host = url.hostname.replace(/^(www|m|music)\./, "");
+    const id = host === "youtu.be" ? url.pathname.split("/")[1] : host === "youtube.com" ? (url.pathname.startsWith("/shorts/") ? url.pathname.split("/")[2] : url.searchParams.get("v")) : null;
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What a search result says about the song, to recognise another upload of one the library has. */
+export type SongHint = { title: string; artist: string; durationSec: number };
+
+export function songHint(v: unknown): SongHint | null {
+  const h = v as Partial<SongHint> | null;
+  return h && typeof h.title === "string" && typeof h.artist === "string" && typeof h.durationSec === "number" && h.durationSec > 0
+    ? { title: h.title.slice(0, 300), artist: h.artist.slice(0, 300), durationSec: h.durationSec }
+    : null;
+}
+
+const foundColumns = { id: radioSongs.id, r2Key: radioSongs.r2Key, title: radioSongs.title, artist: radioSongs.artist, archived: radioSongs.archived, deletedAt: radioSongs.deletedAt };
+
+/**
+ * The library song a link would download again: the same YouTube video (its file name is the video id), or,
+ * given [hint], the same artist and title within 5 s. Index lookups only; checked when adding, not while typing.
+ */
+export async function findInLibrary(db: DbClient, url: string, hint: SongHint | null = null) {
+  const id = youtubeId(url);
+  if (id) {
+    const [same] = await db
+      .select(foundColumns)
+      .from(radioSongs)
+      .where(and(gte(radioSongs.r2Key, `songs/youtube/${id}.`), lt(radioSongs.r2Key, `songs/youtube/${id}/`)))
+      .limit(1);
+    if (same) return same;
+  }
+  if (!hint) return null;
+  const match = findDuplicate(hint, await duplicateCandidates(db, hint));
+  if (!match) return null;
+  const [row] = await db.select(foundColumns).from(radioSongs).where(eq(radioSongs.id, match.id));
+  return row ?? null;
+}
+
+/** Why a song the library already has can't simply be added, or null when it can. */
+export const unavailableReason = (song: { title: string; archived: boolean; deletedAt: Date | null }) =>
+  song.deletedAt
+    ? `"${song.title}" is already in the library, in the Trash. Restore it from Site, Trash.`
+    : song.archived
+      ? `"${song.title}" is already in the library, archived. Unarchive it on the Song library page.`
+      : null;
+
+/**
+ * The library file of a finished download. When the download turned out to be a copy of a library song,
+ * recordSongs deleted the new file, so this is the song already there.
+ */
+export async function libraryKeyFor(db: DbClient, item: JobItem): Promise<string | null> {
+  const key = item.song!.audio.r2Key;
+  const [own] = await db.select({ r2Key: radioSongs.r2Key }).from(radioSongs).where(eq(radioSongs.r2Key, key));
+  if (own) return own.r2Key;
+  const row = songRow(item.song!, item.spotify?.spotifyId ?? null, null);
+  const match = findDuplicate(row, await duplicateCandidates(db, row));
+  if (!match) return null;
+  const [found] = await db.select({ r2Key: radioSongs.r2Key }).from(radioSongs).where(eq(radioSongs.id, match.id));
+  return found?.r2Key ?? null;
+}
+
 // ---------- recording a job's results ----------
 
 const clampText = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");

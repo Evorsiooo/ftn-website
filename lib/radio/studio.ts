@@ -14,7 +14,7 @@ import {
 import { endOfTimelineMs, nowPlaying, onAirSongs, playHistory, repeatWindow, slotAt, trackPositionSec, withPlayed, type RadioTimeline, type TimelineItem } from "./autodj";
 import { rotationFilter } from "./rotation";
 import { serverPick } from "./server-pick";
-import { FINAL_STATES, cachedPlayableSongs, getJob, linkKind, startJob, syncImport } from "./library";
+import { FINAL_STATES, cachedPlayableSongs, getJob, linkKind, startJob, syncImport, addToCollection, findInLibrary, libraryKeyFor, unavailableReason, type SongHint } from "./library";
 import { liveStudio, republish, type RadioProgram } from "./program";
 import { AUTODJ_KEY, radioBucket } from "./store";
 
@@ -408,10 +408,19 @@ export async function queueSongs(db: DbClient, s: Session, user: RobloxUser, key
  * Queue by link: the VPS downloads it into the broadcaster's collection first (and the AutoDJ's songs too with
  * [autodj]); it joins the queue once it's there.
  */
-export async function queueUrl(db: DbClient, s: Session, user: RobloxUser, url: string, autodj = false): Promise<void> {
+export async function queueUrl(db: DbClient, s: Session, user: RobloxUser, url: string, autodj = false, hint: SongHint | null = null): Promise<void> {
   const kind = url.length <= 2000 ? linkKind(url) : null;
   if (!kind) throw new StudioError("Paste a YouTube, YouTube Music, SoundCloud or Spotify song link.");
   if (kind.collection) throw new StudioError("Paste one song. Add whole playlists on the Song library page: they then show in your collection here.");
+  // already in the library: queue that one instead of downloading it again
+  const have = await findInLibrary(db, url, hint);
+  if (have) {
+    const reason = unavailableReason(have);
+    if (reason) throw new StudioError(reason);
+    await addToCollection(db, user.id, [have.id], autodj);
+    await queueSongs(db, s, user, [have.r2Key]);
+    return;
+  }
   const { jobId, job } = await startJob(db, url, null);
   const now = new Date();
   await db.insert(radioImports).values({ id: jobId, url, playlistId: null, state: job.state, title: job.title, total: job.total, collectionOf: user.id, autodj, createdBy: user.id, createdAt: now, updatedAt: now });
@@ -435,9 +444,13 @@ export async function resolveQueue(db: DbClient, s: Session): Promise<void> {
     if (!FINAL_STATES.includes(synced.state)) continue;
     const { job } = await getJob(db, q.importId).catch(() => ({ job: null }));
     const item = job?.items?.find((i) => i.state === "done" && i.song?.audio?.r2Key?.startsWith("songs/"));
+    let songKey: string | null = null;
     if (item?.song) {
       await syncImport(db, synced).catch(() => synced);
-      await db.update(radioStudioQueue).set({ songKey: item.song.audio.r2Key, label: `${item.song.title} · ${item.song.artist}` }).where(eq(radioStudioQueue.id, q.id));
+      songKey = await libraryKeyFor(db, item);
+    }
+    if (item?.song && songKey) {
+      await db.update(radioStudioQueue).set({ songKey, label: `${item.song.title} · ${item.song.artist}` }).where(eq(radioStudioQueue.id, q.id));
     } else {
       await db.update(radioStudioQueue).set({ state: "failed" }).where(eq(radioStudioQueue.id, q.id));
     }

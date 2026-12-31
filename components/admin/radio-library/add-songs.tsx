@@ -17,7 +17,7 @@ const STATE_LABEL: Record<string, string> = {
 export type MusicResult = { videoId: string; title: string; artist: string; album: string | null; durationSec: number | null; thumbnail: string | null; explicit: boolean; url: string };
 
 /** Words, not a link: search YouTube Music as you type. */
-export const looksLikeLink = (text: string) => /^(https?:\/\/|www\.)|\b(youtu\.?be|spotify|soundcloud)\b[^\s]*\//i.test(text.trim());
+export const looksLikeLink = (text: string) => /^(https?:\/\/|www\.|spotify:)|\b(youtu\.?be|spotify|soundcloud)\b[^\s]*\//i.test(text.trim());
 
 /**
  * Live YouTube Music search: 400 ms after the last key, from 3 characters, newest answer wins.
@@ -66,7 +66,8 @@ export function AddSongs({ imports, onChange }: { imports: Import[]; onChange: (
   const addResult = async (r: MusicResult) => {
     setAdding(r.videoId);
     try {
-      await api("/api/admin/radio/imports", { method: "POST", body: JSON.stringify({ url: r.url, autodj }) });
+      const done = await api<{ existing?: { title: string } }>("/api/admin/radio/imports", { method: "POST", body: JSON.stringify({ url: r.url, autodj, song: r }) });
+      if (done.existing) toast(`Already in the library: "${done.existing.title}" is in your collection.`);
       setAdded((prev) => new Set(prev).add(r.videoId));
       onChange();
     } catch (err: any) {
@@ -92,7 +93,8 @@ export function AddSongs({ imports, onChange }: { imports: Import[]; onChange: (
         );
         if (!ok) return;
       }
-      await api("/api/admin/radio/imports", { method: "POST", body: JSON.stringify({ url: link, autodj }) });
+      const done = await api<{ existing?: { title: string } }>("/api/admin/radio/imports", { method: "POST", body: JSON.stringify({ url: link, autodj }) });
+      if (done.existing) toast(`Already in the library: "${done.existing.title}" is in your collection.`);
       setUrl("");
       onChange();
     } catch (err: any) {

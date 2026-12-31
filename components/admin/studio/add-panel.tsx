@@ -1,17 +1,17 @@
 "use client";
 // The Studio's right-hand music column: the broadcaster's own collection (grouped by the playlists they
-// imported) or the AutoDJ's library, searchable, and a link box that downloads a song into the collection.
+// imported), the AutoDJ's library or YouTube Music. One box searches the open tab, or queues a pasted link.
 import { reportClientError } from "@/lib/client-log";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ListPlus, Plus, Search } from "lucide-react";
 import { Seg } from "@/components/admin/ui";
-import { MusicResults, useMusicSearch } from "@/components/admin/radio-library/add-songs";
+import { looksLikeLink, MusicResults, useMusicSearch } from "@/components/admin/radio-library/add-songs";
 
 type Song = { id?: string; key: string; title: string; artist: string; durationSec?: number; thumbnail?: string | null };
 type Collection = { groups: { id: string; name: string; songs: Song[] }[]; songs: Song[]; total: number };
 type Tab = "collection" | "library" | "youtube";
 
-const PLACEHOLDER: Record<Tab, string> = { collection: "Search your collection", library: "Search the library", youtube: "Search YouTube Music" };
+const PLACEHOLDER: Record<Tab, string> = { collection: "Search your collection, or paste a link", library: "Search the library, or paste a link", youtube: "Search YouTube Music, or paste a link" };
 
 const dur = (s?: number) => (s && s > 0 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "");
 const fmtCount = new Intl.NumberFormat();
@@ -71,7 +71,9 @@ export function StudioAddPanel({
   const [query, setQuery] = useState("");
   const [collection, setCollection] = useState<Collection | null>(null);
   const [results, setResults] = useState<Song[]>([]);
-  const [url, setUrl] = useState("");
+  const isLink = looksLikeLink(query);
+  // what the lists are searched for: a pasted link isn't a search
+  const words = isLink ? "" : query.trim();
   const [autodj, setAutodj] = useState(false);
   // YouTube Music: live search on the VPS; + downloads the song into the collection and queues it
   const music = useMusicSearch(query, tab === "youtube");
@@ -83,21 +85,21 @@ export function StudioAddPanel({
   }, [loadCollection, readyCount]);
 
   useEffect(() => {
-    if (tab !== "library" || query.trim().length < 2) return setResults([]);
+    if (tab !== "library" || words.length < 2) return setResults([]);
     const t = setTimeout(() => {
-      get<{ songs: Song[] }>(`/api/admin/radio/studio?q=${encodeURIComponent(query.trim())}`).then((d) => setResults(d.songs), () => {});
+      get<{ songs: Song[] }>(`/api/admin/radio/studio?q=${encodeURIComponent(words)}`).then((d) => setResults(d.songs), () => {});
     }, 250);
     return () => clearTimeout(t);
-  }, [query, tab]);
+  }, [words, tab]);
 
   // the collection is searched here: it's already loaded
   const shown = useMemo(() => {
     if (!collection) return null;
-    const q = query.trim().toLowerCase();
+    const q = words.toLowerCase();
     if (!q) return collection;
     const hit = (s: Song) => s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q);
     return { ...collection, groups: collection.groups.map((g) => ({ ...g, songs: g.songs.filter(hit) })).filter((g) => g.songs.length), songs: collection.songs.filter(hit) };
-  }, [collection, query]);
+  }, [collection, words]);
 
   const queue = (s: Song) => void act({ op: "queueSong", key: s.key });
   // library songs not in the collection yet get a second button that puts them in it
@@ -121,16 +123,23 @@ export function StudioAddPanel({
             { value: "youtube", label: "YouTube Music" },
           ]}
         />
-        <div className="search">
-          <Search />
-          <input
-            className="input"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={PLACEHOLDER[tab]}
-            aria-label={PLACEHOLDER[tab]}
-          />
-        </div>
+        <form
+          style={{ display: "flex", gap: 8 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (isLink) void act({ op: "queueUrl", url: query.trim(), autodj }).then((ok) => ok !== false && setQuery(""));
+          }}
+        >
+          <div className="search" style={{ flex: 1 }}>
+            <Search />
+            <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={PLACEHOLDER[tab]} aria-label={PLACEHOLDER[tab]} />
+          </div>
+          {isLink && (
+            <button type="submit" className="btn" disabled={busy}>
+              Queue
+            </button>
+          )}
+        </form>
       </div>
       <div className="add-list">
         {tab === "collection" ? (
@@ -178,7 +187,7 @@ export function StudioAddPanel({
           )
         ) : tab === "library" ? (
           results.map((s) => <Row key={s.key} s={s} queued={queuedKeys.has(s.key)} busy={busy} onQueue={() => queue(s)} onCollect={collection && !mine.has(s.key) ? () => void collect(s) : undefined} />)
-        ) : query.trim().length >= 3 ? (
+        ) : words.length >= 3 ? (
           <MusicResults
             compact
             results={music.results}
@@ -186,7 +195,7 @@ export function StudioAddPanel({
             error={music.error}
             action={(r) =>
               sent.has(r.videoId) ? (
-                <span className="iconbtn q-ok" title="Downloading into your queue" aria-label="Downloading into your queue">
+                <span className="iconbtn q-ok" title="Added to your queue" aria-label="Added to your queue">
                   <Check className="ic-sm" />
                 </span>
               ) : (
@@ -196,7 +205,7 @@ export function StudioAddPanel({
                   title="Queue"
                   aria-label={`Queue ${r.title}`}
                   disabled={busy}
-                  onClick={() => void act({ op: "queueUrl", url: r.url, autodj }).then((ok) => ok !== false && setSent((p) => new Set(p).add(r.videoId)))}
+                  onClick={() => void act({ op: "queueUrl", url: r.url, autodj, song: r }).then((ok) => ok !== false && setSent((p) => new Set(p).add(r.videoId)))}
                 >
                   <Plus className="ic-sm" />
                 </button>
@@ -208,17 +217,6 @@ export function StudioAddPanel({
         )}
       </div>
       <div className="add-foot">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (url.trim()) void act({ op: "queueUrl", url: url.trim(), autodj }).then(() => setUrl(""));
-          }}
-        >
-          <input className="input" style={{ flex: 1, minWidth: 0 }} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a YouTube, SoundCloud or Spotify link" aria-label="Song link" />
-          <button type="submit" className="btn" disabled={busy || !url.trim()}>
-            Queue
-          </button>
-        </form>
         <label className="chk">
           <input type="checkbox" className="check" checked={autodj} onChange={(e) => setAutodj(e.target.checked)} />
           Also add to the AutoDJ

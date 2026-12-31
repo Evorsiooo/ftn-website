@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { desc, eq, sql } from "drizzle-orm";
 import { radioImports, radioPlaylists } from "@/db/schema";
 import { failure, radioAdmin } from "@/lib/radio/admin-route";
-import { linkKind, logRadioError, parseFailures, parseReview, startJob, syncOpenImports } from "@/lib/radio/library";
+import { addToCollection, findInLibrary, linkKind, logRadioError, parseFailures, parseReview, songHint, startJob, syncOpenImports, unavailableReason } from "@/lib/radio/library";
 import { albumAudioSummary } from "@/lib/radio/album-audio";
 
 export const runtime = "edge";
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const ctx = await radioAdmin(request);
   if ("error" in ctx) return ctx.error;
-  const body = (await request.json().catch(() => null)) as { url?: unknown; autodj?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { url?: unknown; autodj?: unknown; song?: unknown } | null;
   const autodj = body?.autodj !== false;
   const url = typeof body?.url === "string" ? body.url.trim() : "";
   const kind = url.length <= 2000 ? linkKind(url) : null;
@@ -53,6 +53,14 @@ export async function POST(request: NextRequest) {
     );
   }
   try {
+    // one song the library already has isn't downloaded again: it just goes into the collection
+    const have = kind.collection ? null : await findInLibrary(ctx.db, url, songHint(body?.song));
+    if (have) {
+      const reason = unavailableReason(have);
+      if (reason) return NextResponse.json({ error: reason }, { status: 409 });
+      await addToCollection(ctx.db, ctx.user.id, [have.id], autodj);
+      return NextResponse.json({ existing: { id: have.id, title: have.title, artist: have.artist } });
+    }
     const { jobId, job } = await startJob(ctx.db, url, null);
     const now = new Date();
     let playlistId: string | null = null;

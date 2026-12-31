@@ -3,6 +3,7 @@ import { and, eq, like, or } from "drizzle-orm";
 import { radioSongs } from "@/db/schema";
 import { collectionOf } from "@/lib/radio/collections";
 import { radioAdmin, studioFailure } from "@/lib/radio/admin-route";
+import { songHint } from "@/lib/radio/library";
 import { liveStudio } from "@/lib/radio/program";
 import { overCap, usageBytes, usageSummary } from "@/lib/radio/rtc";
 import { noStore } from "@/lib/radio/store";
@@ -110,7 +111,7 @@ export async function POST(request: NextRequest) {
         await queueSongs(db, s, user, Array.isArray(body.keys) ? body.keys.filter((k): k is string => typeof k === "string") : []);
         break;
       case "queueUrl":
-        await queueUrl(db, s, user, String(body.url ?? "").trim(), body.autodj === true);
+        await queueUrl(db, s, user, String(body.url ?? "").trim(), body.autodj === true, songHint(body.song));
         break;
       case "skip":
         await skipSong(db, s, Number(body.k), String(body.key ?? ""));
