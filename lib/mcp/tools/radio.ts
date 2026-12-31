@@ -332,7 +332,7 @@ export const radioTools: ToolDef[] = [
     name: "add_songs",
     title: "Add songs to the library",
     description:
-      "Adds music by link: one song, or a whole playlist / album (YouTube, YouTube Music, SoundCloud or Spotify), which also becomes a library playlist. The FTN downloader fetches the files; follow progress with list_imports. Spotify tracks it isn't sure about wait in list_imports reviews. New songs arrive as Getting ready: the AutoDJ plays them once someone runs Prepare on the Library page (get_library_status). A broadcaster's songs queued in the Studio are prepared by their own browser. The songs always go into the person's own collection (get_collection); autodj false keeps them out of the AutoDJ.",
+      "Adds music by link: one song, or a whole playlist / album (YouTube, YouTube Music, SoundCloud or Spotify), which also becomes a library playlist. The FTN downloader fetches the files; follow progress with list_imports. Spotify tracks it isn't sure about wait in list_imports reviews. A single song the library already has is not downloaded again: it answers existing and the song goes into the collection. New songs arrive as Getting ready: the AutoDJ plays them once someone runs Prepare on the Library page (get_library_status). A broadcaster's songs queued in the Studio are prepared by their own browser. The songs always go into the person's own collection (get_collection); autodj false keeps them out of the AutoDJ.",
     input: { url: S.str("The link"), autodj: S.bool("Also put the songs on the AutoDJ (default true). false: only in the person's collection") },
     required: ["url"],
     kind: "write",
