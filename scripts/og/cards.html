@@ -19,6 +19,10 @@ html,body{margin:0;padding:0;background:#000}
 .col{position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:64px 72px;width:100%;box-sizing:border-box}
 .logo-news{height:60px;width:auto;align-self:flex-start}
 .logo-plus{height:76px;width:auto;align-self:flex-start;margin-top:-6px}
+.lockup .logo-plus{margin-top:0}
+.lockup{display:flex;align-items:center;gap:26px;align-self:flex-start;height:76px;margin-top:-6px}
+.lockup i{width:2px;height:48px;background:rgba(255,248,230,.3)}
+.partner{height:42px;width:auto}
 .txt{display:flex;flex-direction:column;gap:20px;min-width:0}
 .t{font-family:B;font-weight:800;letter-spacing:-0.035em;line-height:.98;text-wrap:balance;overflow-wrap:anywhere}
 .t-sec{font-size:150px;line-height:.92}
@@ -42,9 +46,11 @@ const LOGO = {
   plus: "__ASSETS__/logos/ftnplus_textwhite_transparent.png",
   newsMark: "__ASSETS__/logos/ftn_favicon_transparent.png",
   plusMark: "__ASSETS__/logos/ftnplus_favicon.png",
+  ooferr: "__ASSETS__/partners/ooferr/logo.png",
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const img = (src, cls) => (src ? `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.remove()">` : "");
+const plusLogo = (partner) => (partner ? `<div class="lockup">${img(LOGO.plus, "logo-plus")}<i></i>${img(LOGO.ooferr, "partner")}</div>` : img(LOGO.plus, "logo-plus"));
 
 // Fixed cards for section pages (public/og/<name>.jpg).
 const SECTIONS = {
@@ -56,12 +62,14 @@ const SECTIONS = {
   "plus-radio": { brand: "plus", title: "Radio", sub: "FTN Radio, around the clock." },
   "plus-schedule": { brand: "plus", title: "Schedule", sub: "Everything coming up on FTN Radio and FTN+." },
   "plus-sports": { brand: "plus", title: "Sports", sub: "Fixtures, results and standings for every league." },
+  // FTN+ first and their logo beside it: the link is FTN's page about its partner, not their site.
+  "plus-ooferr": { brand: "plus", partner: true, title: "Sports", sub: "With our partner Ooferr Sports: BFC, Prospects, RMMA and BMHL." },
 };
 
 function section(s) {
   const news = s.brand === "news";
   return `<div class="c ${s.brand}">${img(news ? LOGO.newsMark : LOGO.plusMark, news ? "mark-news" : "mark-plus")}
-    <div class="col">${img(news ? LOGO.news : LOGO.plus, news ? "logo-news" : "logo-plus")}
+    <div class="col">${news ? img(LOGO.news, "logo-news") : plusLogo(s.partner)}
       <div class="txt"><div class="t t-sec" style="${s.size ? `font-size:${s.size}px;` : ""}${s.width ? `max-width:${s.width}px` : ""}">${esc(s.title)}</div>
       ${s.sub ? `<div class="sub" ${s.subWidth ? `style="max-width:${s.subWidth}px"` : ""}>${esc(s.sub)}</div>` : ""}</div></div></div>`;
 }
@@ -72,7 +80,7 @@ function item(d) {
   const width = hasArt ? 600 : d.layout === "plus-photo" ? 780 : 1000;
   const back = d.layout === "plus-photo" ? img(d.photo, "photo") + `<div class="fade"></div>` : d.layout === "plus-art" ? img(d.photo, "blur") : "";
   return `<div class="c ${news ? "news" : "plus"}">${back}
-    <div class="col">${img(news ? LOGO.news : LOGO.plus, news ? "logo-news" : "logo-plus")}
+    <div class="col">${news ? img(LOGO.news, "logo-news") : plusLogo(d.partner === "ooferr")}
       <div class="txt" style="max-width:${width}px"><div class="t" data-fit style="font-size:80px">${esc(d.title)}</div>
       ${d.sub ? `<div class="sub">${esc(d.sub)}</div>` : ""}
       <div class="meta">${img(d.avatar, "")}<span>${esc(d.meta)}</span></div></div></div>
