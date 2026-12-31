@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { PlusWatch } from "@/components/plus/watch";
 import { findTwitchBroadcast, parseTwitchId, twitchBroadcastId } from "@/lib/twitch";
 import { publicVideoId, resolvePublicTwitchId } from "@/lib/twitch-id";
+import { findUnlistedVideo } from "@/lib/plus-unlisted";
 
 // Watch URLs use one public id format for every video. A Twitch broadcast's public id is turned back into
 // its internal id here, unless a video row already uses that id (a YouTube video).
@@ -72,18 +73,13 @@ export async function generateMetadata({
     }
   } catch {}
 
-  // Fallback metadata resolution for external/curated videos
+  // A video the library doesn't have, such as a stream that hasn't started
   if (videoTitle === "FTN Broadcast Stream" && targetYoutubeId && !parseTwitchId(targetYoutubeId)) {
-    try {
-      const oembedRes = await fetch(
-        `https://noembed.com/embed?url=https://www.youtube.com/watch?v=${targetYoutubeId}`
-      );
-      if (oembedRes.ok) {
-        const oembed = (await oembedRes.json()) as any;
-        if (oembed.title) videoTitle = oembed.title;
-        if (oembed.author_name) channelTitle = oembed.author_name;
-      }
-    } catch {}
+    const found = await findUnlistedVideo(targetYoutubeId);
+    if (found) {
+      videoTitle = found.title;
+      channelTitle = found.channelTitle;
+    }
   }
 
   // Discord / Social card description fallback so rich embed remains intact
@@ -221,18 +217,15 @@ export default async function OTTWatchPage({
 
   if (redirectTo) redirect(redirectTo);
 
-  // Fallback metadata resolution for external/curated videos
+  // A video the library doesn't have, such as a stream that hasn't started
   if (videoTitle === "FTN Broadcast Stream" && targetYoutubeId && !twitch) {
-    try {
-      const oembedRes = await fetch(
-        `https://noembed.com/embed?url=https://www.youtube.com/watch?v=${targetYoutubeId}`
-      );
-      if (oembedRes.ok) {
-        const oembed = (await oembedRes.json()) as any;
-        if (oembed.title) videoTitle = oembed.title;
-        if (oembed.author_name) channelTitle = oembed.author_name;
-      }
-    } catch {}
+    const found = await findUnlistedVideo(targetYoutubeId);
+    if (found) {
+      videoTitle = found.title;
+      channelTitle = found.channelTitle;
+      channelId = found.channelId;
+      channelLogoUrl = found.channelLogoUrl;
+    }
   }
 
   return (
