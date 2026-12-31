@@ -41,7 +41,6 @@ export const LYRIC_FALLBACK_ORIGINS = [
   'https://unison.boidu.dev',
   'https://lyrics.paxsenix.org',
   'https://api.paxsenix.org',
-  'https://lyricsplus.prjktla.my.id',
   'https://lyricsplus.atomix.one',
   'https://lyricsplus.binimum.org',
   'https://lyricsplus.prjktla.workers.dev',
