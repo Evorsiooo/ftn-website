@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { broadcastLabel, fmtDay, fmtTime, indexTeams, roundTitle } from "@/components/sports/sports-ui";
 import { useSportsData } from "@/lib/use-sports-data";
 import { LeagueArt } from "@/components/plus/sports";
+import { OoferrStrip, OOFERR_HUB } from "@/components/plus/ooferr";
 
 export default function SportsHubPage() {
   const { data, loading, error } = useSportsData();
@@ -27,6 +28,7 @@ export default function SportsHubPage() {
       <h1 className="h1" style={{ marginBottom: 24 }}>
         Sports
       </h1>
+      <OoferrStrip className="sports" title="FTN's sports partner" action="Ooferr Sports hub" href={OOFERR_HUB} />
       {loading ? (
         <div className="leagues" aria-label="Loading">
           <div className="league ph-box" />

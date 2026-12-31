@@ -9,10 +9,14 @@ import { fetchServerProgress, isResumable, pushServerProgress, readLocalProgress
 import { useRadio } from "@/components/radio/radio-provider";
 import { ChannelLogo, MiniCard, ago, cleanTitle, toVideo, type PlusVideo } from "./cards";
 import { LiveMark } from "./live";
+import { OoferrStrip } from "./ooferr";
+import { competition, ooferrTarget, OOFERR_ART, OOFERR_CHANNEL_ID } from "@/lib/partners/ooferr";
 import { useSaved } from "./saved";
 import * as I from "./icons";
 
 export interface WatchProps {
+  /** A link to the partner's site that staff put on this video's schedule entry. */
+  partnerLink?: string | null;
   youtubeId: string;
   title: string;
   description: string;
@@ -61,6 +65,7 @@ export function PlusWatch(p: WatchProps) {
     [id, p]
   );
   const { saved, toggle } = useSaved(noRecording ? null : video);
+  const ooferr = p.channelId === OOFERR_CHANNEL_ID ? ooferrTarget(video.title, p.partnerLink ?? null) : null;
 
   useEffect(() => setTwitchParent(window.location.hostname), []);
 
@@ -206,7 +211,11 @@ export function PlusWatch(p: WatchProps) {
         <h1>{video.title}</h1>
         <div className="wrow">
           <div className="chan">
-            <ChannelLogo v={video} size={40} />
+            {ooferr ? (
+              <img className="oo-mark" src={`${OOFERR_ART}/mark.png`} alt="" style={{ width: 40, height: 40 }} />
+            ) : (
+              <ChannelLogo v={video} size={40} />
+            )}
             <div>
               <div>{video.channel}</div>
               <div className="s">
@@ -236,6 +245,9 @@ export function PlusWatch(p: WatchProps) {
             </a>
           </div>
         </div>
+        {ooferr && (
+          <OoferrStrip title={competition(video.title).name ?? "Ooferr Sports"} sub={ooferr.note} action={ooferr.label} href={ooferr.href} />
+        )}
         {video.description && (
           <div className="desc">
             {open || !longDesc ? video.description : video.description.slice(0, 220).trimEnd() + "…"}
