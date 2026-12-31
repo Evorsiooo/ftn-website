@@ -23,10 +23,10 @@ html,body{margin:0;padding:0;background:#000}
 .lockup{display:flex;align-items:center;gap:26px;align-self:flex-start;height:76px;margin-top:-6px}
 .lockup i{width:2px;height:48px;background:rgba(255,248,230,.3)}
 .partner{height:56px;width:auto}
-/* their pages and videos: their blue and wave art, so it is clear at a glance whose matches these are */
-.plus.oo{background:#000015;--muted:rgba(255,255,255,.84);color:#fff}
+/* Their hub card is in their blue and wave art. Their videos keep the usual card with a blue corner. */
+.c.oo:not(:has(.photo)){background:#000015;--muted:rgba(255,255,255,.84);color:#fff}
 .oo .lockup i{background:rgba(255,255,255,.45)}
-.oo .fade{background:linear-gradient(90deg,#2020cf 0%,rgba(32,32,207,.94) 44%,rgba(32,32,207,.12) 100%)}
+.corner{position:absolute;inset:0}
 .wave{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .txt{display:flex;flex-direction:column;gap:20px;min-width:0}
 .t{font-family:B;font-weight:800;letter-spacing:-0.035em;line-height:.98;text-wrap:balance;overflow-wrap:anywhere}
@@ -56,6 +56,8 @@ const LOGO = {
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const img = (src, cls) => (src ? `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.remove()">` : "");
+// drawn over the bottom right of the thumbnail
+const CORNER = `<svg class="corner" viewBox="0 0 1200 630"><path d="M1200 0C1180 300 1010 530 740 630H1200Z" fill="#2020cf"/></svg>`;
 const plusLogo = (partner) => (partner ? `<div class="lockup">${img(LOGO.plus, "logo-plus")}<i></i>${img(LOGO.ooferr, "partner")}</div>` : img(LOGO.plus, "logo-plus"));
 
 // Fixed cards for section pages (public/og/<name>.jpg).
@@ -84,7 +86,7 @@ function item(d) {
   const news = d.layout === "news-item";
   const hasArt = d.layout === "plus-art" || (news && d.art);
   const width = hasArt ? 600 : d.layout === "plus-photo" ? 780 : 1000;
-  const back = d.layout === "plus-photo" ? img(d.photo, "photo") + `<div class="fade"></div>` : d.layout === "plus-art" ? img(d.photo, "blur") : "";
+  const back = d.layout === "plus-photo" ? img(d.photo, "photo") + `<div class="fade"></div>` + (d.partner === "ooferr" ? CORNER : "") : d.layout === "plus-art" ? img(d.photo, "blur") : "";
   return `<div class="c ${news ? "news" : "plus"}${d.partner === "ooferr" ? " oo" : ""}">${back}
     <div class="col">${news ? img(LOGO.news, "logo-news") : plusLogo(d.partner === "ooferr")}
       <div class="txt" style="max-width:${width}px"><div class="t" data-fit style="font-size:80px">${esc(d.title)}</div>
