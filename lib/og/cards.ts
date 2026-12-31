@@ -10,6 +10,8 @@
 // Every card states facts that stay true (dates and UTC times), never "now", because the apps keep the
 // first preview a link got.
 
+import { OOFERR_CHANNEL_ID } from "../partners/ooferr";
+
 export const SITE_URL = "https://ftn.euno.cc";
 
 // Bump when scripts/og/cards.html changes how a card looks, so every card is drawn again.
@@ -28,6 +30,8 @@ export interface CardData {
   photo?: string | null;
   /** small round picture before the meta line (plus-photo) */
   avatar?: string | null;
+  /** adds the partner's logo after FTN+'s (their videos) */
+  partner?: "ooferr";
 }
 
 export interface CardSpec {
@@ -45,6 +49,7 @@ export const STATIC_CARDS = {
   radio: "/og/plus-radio.jpg",
   schedule: "/og/plus-schedule.jpg",
   sports: "/og/plus-sports.jpg",
+  ooferr: "/og/plus-ooferr.jpg",
 } as const;
 
 export function absoluteUrl(url: string | null | undefined): string | null {
@@ -151,6 +156,7 @@ export function videoCard(v: {
   isLive?: boolean | null;
   publishedAt?: Date | number | string | null;
   durationSeconds?: number | null;
+  channelId?: string | null;
 }): CardSpec {
   const stream = v.videoType === "livestream";
   // A stream that is still running has no length yet: it shows when it started instead.
@@ -161,6 +167,8 @@ export function videoCard(v: {
     meta: join([v.channelTitle, stream ? "Livestream" : v.videoType === "podcast" ? "Podcast" : null, when]),
     photo: absoluteUrl(v.thumbnailUrl),
     avatar: absoluteUrl(v.channelLogoUrl),
+    // only on their videos, so no other card's key changes
+    ...(v.channelId === OOFERR_CHANNEL_ID ? { partner: "ooferr" as const } : {}),
   });
 }
 

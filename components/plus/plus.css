@@ -765,7 +765,7 @@ body:has(.fp-site .pbar) { padding-bottom: var(--fp-bar-h, 76px); }
 /* ---- Ooferr Sports (partner) ---- */
 .fp .oo-ext { display: inline-block; vertical-align: -2px; margin-left: 6px; }
 .fp .oo-btn { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px; background: #fff; color: #0c1018; font: 700 15px/1 var(--body); white-space: nowrap; }
-.fp .oo-band { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 44px 40px; border-radius: 20px; background: #000015 url(/partners/ooferr/wave.jpg) center / cover no-repeat; }
+.fp .oo-band { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 44px 40px; border-radius: 20px; background: #000015 url(/partners/ooferr/ripples.jpg) center / cover no-repeat; }
 .fp .oo-band h1 { margin: 0; min-width: 0; }
 .fp .oo-band h1 img { display: block; height: 64px; max-width: 100%; object-fit: contain; }
 .fp .oo-feat { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 32px; }

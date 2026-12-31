@@ -34,6 +34,7 @@ jobs:
           sparse-checkout: |
             scripts/og
             public/logos
+            public/partners
 
       - uses: actions/setup-node@v4
         if: steps.check.outputs.missing != '0'
