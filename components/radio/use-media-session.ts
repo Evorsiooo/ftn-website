@@ -5,7 +5,7 @@ import type { NowPlaying } from "@/components/radio/use-now-playing";
 // Lock-screen / media key metadata for the radio.
 export function useMediaSession(info: NowPlaying | null, opts?: { onToggle?: () => void }) {
   const title = info?.currentShow?.name || info?.track?.title || info?.stationName || "FTN Radio";
-  const artist = info?.currentShow ? `with ${info.currentShow.presenter}` : info?.track?.artist || info?.stationName || "FTN Radio";
+  const artist = info?.currentShow?.presenter ? `with ${info.currentShow.presenter}` : info?.track?.artist || info?.stationName || "FTN Radio";
   const art = info?.artUrl || null;
   const onToggle = opts?.onToggle;
 
