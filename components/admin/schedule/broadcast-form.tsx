@@ -196,7 +196,7 @@ export function BroadcastForm({ shows, broadcast, preset, onSaved, onCancel, onD
           <option value="">{onRadio ? "No show: fill in name, host and logo" : "No show"}</option>
           {shows.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name} — {s.presenter}
+              {s.presenter ? `${s.name} — ${s.presenter}` : s.name}
             </option>
           ))}
         </Select>

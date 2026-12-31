@@ -16,10 +16,9 @@ export function validateShowInput(
     if (!name) return { error: "Show name is required." };
     values.name = name.slice(0, 120);
   }
+  // Optional: radio shows name who is in the Studio. The column is not nullable, so none is "".
   if (body.presenter !== undefined || requireAll) {
-    const presenter = typeof body.presenter === "string" ? body.presenter.trim() : "";
-    if (!presenter) return { error: "Presenter / DJ is required." };
-    values.presenter = presenter.slice(0, 120);
+    values.presenter = typeof body.presenter === "string" ? body.presenter.trim().slice(0, 120) : "";
   }
   if (body.description !== undefined) {
     values.description =
