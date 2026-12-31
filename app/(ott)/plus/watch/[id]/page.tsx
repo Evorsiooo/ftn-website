@@ -8,6 +8,8 @@ import { siteSettings, videos } from "@/db/schema";
 import { and, eq, like, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { PlusWatch } from "@/components/plus/watch";
+import { loadShowsAndBroadcasts } from "@/lib/schedule";
+import { ooferrLink, OOFERR_CHANNEL_ID } from "@/lib/partners/ooferr";
 import { findTwitchBroadcast, parseTwitchId, twitchBroadcastId } from "@/lib/twitch";
 import { publicVideoId, resolvePublicTwitchId } from "@/lib/twitch-id";
 
@@ -221,6 +223,15 @@ export default async function OTTWatchPage({
 
   if (redirectTo) redirect(redirectTo);
 
+  // An Ooferr video whose schedule entry names a page on their site links there.
+  let partnerLink: string | null = null;
+  if (channelId === OOFERR_CHANNEL_ID && (process.env as any).DB) {
+    try {
+      const { broadcasts } = await loadShowsAndBroadcasts(getDb((process.env as any).DB as D1Database));
+      partnerLink = broadcasts.filter((b) => b.youtubeId === targetYoutubeId).map((b) => ooferrLink(b.description)).find(Boolean) ?? null;
+    } catch {}
+  }
+
   // Fallback metadata resolution for external/curated videos
   if (videoTitle === "FTN Broadcast Stream" && targetYoutubeId && !twitch) {
     try {
@@ -237,6 +248,7 @@ export default async function OTTWatchPage({
 
   return (
     <PlusWatch
+      partnerLink={partnerLink}
       youtubeId={targetYoutubeId}
       title={videoTitle}
       description={videoDescription}

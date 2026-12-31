@@ -12,6 +12,8 @@ import { ReplaysRow } from "@/components/plus/replays";
 import { useSaved } from "@/components/plus/saved";
 import * as I from "@/components/plus/icons";
 import { heroTitleSize } from "@/lib/hero-title";
+import { OoferrNext, OOFERR_HUB } from "@/components/plus/ooferr";
+import { competition, matchName, OOFERR_ART, OOFERR_CHANNEL_ID } from "@/lib/partners/ooferr";
 
 /** Home: the featured video (a live stream takes its place), then what's new, the radio, and the curated rows. */
 export default function FTNPlusHomePage() {
@@ -65,6 +67,8 @@ export default function FTNPlusHomePage() {
     <main>
       {featured ? <Hero v={featured} /> : <section className="hero ph-box" style={{ borderRadius: 0 }} aria-label="Loading" />}
 
+      <OoferrNext />
+
       {resume.length > 0 && (
         <>
           <div className="rowh">
@@ -114,6 +118,7 @@ export default function FTNPlusHomePage() {
           <div key={l.id}>
             <div className="rowh">
               <h2 className="h2">{l.title}</h2>
+              {l.videos.every((v: any) => v.channelId === OOFERR_CHANNEL_ID) && <Link href={OOFERR_HUB}>Ooferr Sports hub</Link>}
             </div>
             <div className="cards one-row" style={i === lanes.length - 1 ? { paddingBottom: 64 } : undefined}>
               {l.videos.slice(0, 6).map((raw: any) => {
@@ -130,24 +135,38 @@ export default function FTNPlusHomePage() {
 
 function Hero({ v }: { v: PlusVideo }) {
   const { saved, toggle } = useSaved(v.live ? null : v);
+  const ooferr = v.live && v.channelId === OOFERR_CHANNEL_ID;
   return (
     <section className="hero">
       <img src={v.thumb.replace(/\/(hq|mq|sd)default\.jpg$/, "/maxresdefault.jpg")} alt="" onError={(e) => (e.currentTarget.src = v.thumb)} />
       <div className="copy">
-        <div className="chan">
-          <ChannelLogo v={v} />
-          {v.channel}
-          {v.live && <LiveMark inline />}
-        </div>
-        <h1 className={heroTitleSize(v.title)} title={v.title}>
-          {v.title}
+        {ooferr ? (
+          <div className="chan">
+            <img className="oo-logo" src={`${OOFERR_ART}/logo.png`} alt="Ooferr Sports" style={{ width: "auto", borderRadius: 0 }} />
+            <LiveMark inline />
+          </div>
+        ) : (
+          <div className="chan">
+            <ChannelLogo v={v} />
+            {v.channel}
+            {v.live && <LiveMark inline />}
+          </div>
+        )}
+        <h1 className={heroTitleSize(ooferr ? matchName(v.title) : v.title)} title={v.title}>
+          {ooferr ? matchName(v.title) : v.title}
         </h1>
         {!v.live && v.description && <p>{v.description}</p>}
+        {ooferr && <p>{competition(v.title).name}</p>}
         <div className="acts">
           <Link href={watchPath(v.id)} className="btn main lg">
             <I.Play />
             {v.live ? "Watch" : "Play"}
           </Link>
+          {ooferr && (
+            <Link href={OOFERR_HUB} className="btn sec lg">
+              Ooferr Sports hub
+            </Link>
+          )}
           {!v.live && (
             <button className="btn sec lg" aria-pressed={saved} onClick={toggle}>
               {saved ? <I.Saved /> : <I.Save />}
