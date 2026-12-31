@@ -2,7 +2,7 @@
 // from its schedule entry when it has one, else from YouTube's oEmbed.
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { broadcasts, youtubeSchedule } from "@/db/schema";
+import { broadcasts, videos, youtubeSchedule } from "@/db/schema";
 
 export async function findUnlistedVideo(youtubeId: string) {
   const oembed = async () => {
@@ -20,9 +20,19 @@ export async function findUnlistedVideo(youtubeId: string) {
         .where(eq(youtubeSchedule.youtubeId, youtubeId))
         .limit(1);
       if (row?.title) {
-        // staff can leave an entry without a channel name: ask YouTube for it
-        const channelTitle = row.channelTitle || (await oembed().catch(() => null))?.author_name || "";
-        return { title: row.title, channelTitle, channelLogoUrl: row.channelLogoUrl ?? "", channelId: row.channelId };
+        // The channel's name and logo as its other videos have them: an entry that staff filed under a
+        // show keeps neither.
+        const [known] = await db
+          .select({ title: videos.channelTitle, logo: videos.channelLogoUrl })
+          .from(videos)
+          .where(eq(videos.channelId, row.channelId))
+          .limit(1);
+        return {
+          title: row.title,
+          channelTitle: known?.title || row.channelTitle || "",
+          channelLogoUrl: known?.logo || row.channelLogoUrl || "",
+          channelId: row.channelId,
+        };
       }
     }
   } catch {}
