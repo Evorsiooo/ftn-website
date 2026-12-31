@@ -51,8 +51,8 @@ export interface SiteConfig {
 }
 
 const DEFAULT_CONFIG: SiteConfig = {
-  streamUrl: "https://icecast.ftnmedia.org/live.mp3",
-  statusJson: "https://icecast.ftnmedia.org/status-json.xsl",
+  streamUrl: "https://euno.cc/radio",
+  statusJson: "https://euno.cc/status-json.xsl",
   webradioEnabled: true,
   allowSignIn: true,
   authMode: "roblox",

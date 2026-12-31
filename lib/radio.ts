@@ -212,8 +212,8 @@ export async function getStreamConfig(
   db: DbClient
 ): Promise<{ streamUrl: string; statusJson: string; webradioEnabled: boolean }> {
   const fallback = {
-    streamUrl: "https://icecast.ftnmedia.org/live.mp3",
-    statusJson: "https://icecast.ftnmedia.org/status-json.xsl",
+    streamUrl: "https://euno.cc/radio",
+    statusJson: "https://euno.cc/status-json.xsl",
     webradioEnabled: true,
   };
   try {

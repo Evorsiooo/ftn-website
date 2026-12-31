@@ -35,8 +35,8 @@ export interface SocialLink {
  */
 export function useSiteConfig(opts: { people?: boolean; videos?: boolean } = {}) {
   // Webradio
-  const [streamUrlInput, setStreamUrlInput] = useState("https://icecast.ftnmedia.org/live.mp3");
-  const [statusJsonInput, setStatusJsonInput] = useState("https://icecast.ftnmedia.org/status-json.xsl");
+  const [streamUrlInput, setStreamUrlInput] = useState("https://euno.cc/radio");
+  const [statusJsonInput, setStatusJsonInput] = useState("https://euno.cc/status-json.xsl");
   const [webradioToggle, setWebradioToggle] = useState(true);
   const [radioPublic, setRadioPublic] = useState({
     stationName: "FTN Radio",
