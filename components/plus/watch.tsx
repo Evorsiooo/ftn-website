@@ -3,6 +3,7 @@
 // details sit under it, and "More from" the channel and Trending beside it. While the video plays, the radio (if
 // on) is lowered under it and comes back up when the video stops. Resume, views and Saved work as before.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useFTNPlus } from "@/lib/ftnplus-context";
 import { isTwitchId, twitchLoginFromId } from "@/lib/twitch-id";
 import { fetchServerProgress, isResumable, pushServerProgress, readLocalProgress, writeLocalProgress } from "@/lib/watch-progress";
@@ -38,7 +39,8 @@ const YT_BUFFERING = 3;
 export function PlusWatch(p: WatchProps) {
   const id = (p.youtubeId || "").replace(/[^a-zA-Z0-9_-]/g, "");
   const twitchLogin = isTwitchId(id) ? twitchLoginFromId(id) : null;
-  const { allVideos, trendingRaw } = useFTNPlus();
+  const { allVideos, trendingRaw, liveIds } = useFTNPlus();
+  const router = useRouter();
   const radio = useRadio();
   const [playing, setPlaying] = useState(false);
   const [open, setOpen] = useState(false);
@@ -68,6 +70,18 @@ export function PlusWatch(p: WatchProps) {
   const ooferr = p.channelId === OOFERR_CHANNEL_ID ? ooferrTarget(video.title, p.partnerLink ?? null) : null;
 
   useEffect(() => setTwitchParent(window.location.hostname), []);
+
+  // The stream started or ended while the page was open: ask the server for the page again. An ending only
+  // counts while nothing is playing, so a viewer's player is never swapped under them.
+  const liveNow = liveIds?.includes(id) ?? null;
+  const wasLiveNow = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (liveNow === null) return;
+    const started = liveNow && !p.isLive && wasLiveNow.current !== true;
+    const ended = !liveNow && wasLiveNow.current === true && !playing;
+    wasLiveNow.current = liveNow;
+    if (started || ended) router.refresh();
+  }, [liveNow, p.isLive, playing, router]);
 
   // A view, for Trending
   useEffect(() => {
@@ -105,6 +119,22 @@ export function PlusWatch(p: WatchProps) {
     duck(lowered);
   }, [lowered, duck]);
   useEffect(() => () => duck(false), [duck]);
+
+  // A stream that started before the site's own check noticed: this viewer's player is showing it, so tell the
+  // server, which asks YouTube. Only videos the library doesn't have (no date) are reported.
+  useEffect(() => {
+    if (!lowered || twitchLogin || p.isLive || p.publishedAt) return;
+    const report = () =>
+      fetch("/api/plus/live-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) })
+        .then((res) => res.json())
+        .then((data: any) => {
+          if (data?.live) router.refresh();
+        })
+        .catch(() => {});
+    report();
+    const timer = setInterval(report, 60_000);
+    return () => clearInterval(timer);
+  }, [lowered, twitchLogin, p.isLive, p.publishedAt, id, router]);
 
   // Watch position from the YouTube player (its postMessage API), and whether it's playing.
   useEffect(() => {

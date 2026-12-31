@@ -25,7 +25,9 @@ export async function GET(request: NextRequest) {
   // so serve repeat hits from the Cache API. `?fresh=1` (admin screens) bypasses it.
   const bypassCache = new URL(request.url).searchParams.has("fresh");
   const edgeCache = typeof caches !== "undefined" ? (caches as any).default as Cache | undefined : undefined;
-  const cacheKey = new Request(new URL(request.url).origin + "/api/plus/videos");
+  // Open pages add `?live=<ids>` when what is live changes: each live state has its own cached copy.
+  const live = (new URL(request.url).searchParams.get("live") ?? "").replace(/[^a-zA-Z0-9_,-]/g, "").slice(0, 200);
+  const cacheKey = new Request(`${new URL(request.url).origin}/api/plus/videos?live=${live}`);
   if (edgeCache && !bypassCache) {
     try {
       const hit = await edgeCache.match(cacheKey);
