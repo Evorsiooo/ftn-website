@@ -32,6 +32,8 @@ export interface CardData {
   avatar?: string | null;
   /** adds the partner's logo after FTN+'s (their videos) */
   partner?: "ooferr";
+  /** changes when the partner's corner changes look, so only their cards are drawn again */
+  partnerLook?: number;
 }
 
 export interface CardSpec {
@@ -168,7 +170,7 @@ export function videoCard(v: {
     photo: absoluteUrl(v.thumbnailUrl),
     avatar: absoluteUrl(v.channelLogoUrl),
     // only on their videos, so no other card's key changes
-    ...(v.channelId === OOFERR_CHANNEL_ID ? { partner: "ooferr" as const } : {}),
+    ...(v.channelId === OOFERR_CHANNEL_ID ? { partner: "ooferr" as const, partnerLook: 2 } : {}),
   });
 }
 
