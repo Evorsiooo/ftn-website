@@ -23,7 +23,7 @@ html,body{margin:0;padding:0;background:#000}
 .lockup{display:flex;align-items:center;gap:26px;align-self:flex-start;height:76px;margin-top:-6px}
 .lockup i{width:2px;height:48px;background:rgba(255,248,230,.3)}
 .partner{height:56px;width:auto}
-/* Their hub card is in their blue and ripple art. Their videos keep the usual card with a blue corner. */
+/* Their hub card is in their blue and ripple art. Their videos keep the usual card with a corner in their art. */
 .c.oo:not(:has(.photo)){background:#000015;--muted:rgba(255,255,255,.84);color:#fff}
 .oo .lockup i{background:rgba(255,255,255,.45)}
 .corner{position:absolute;inset:0}
@@ -56,8 +56,9 @@ const LOGO = {
 };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const img = (src, cls) => (src ? `<img class="${cls}" src="${esc(src)}" alt="" onerror="this.remove()">` : "");
-// their "J-Flare" shape, over the bottom right of the thumbnail
-const CORNER = `<svg class="corner" viewBox="0 0 1200 630"><path d="M1200 0C1180 300 1010 530 740 630H1200Z" fill="#2020cf"/></svg>`;
+// their "J-Flare" shape, over the bottom right of the thumbnail, with one of their orbs on their navy inside it
+const FLARE = "M1200 0C1180 300 1010 530 740 630H1200Z";
+const CORNER = `<svg class="corner" viewBox="0 0 1200 630"><defs><clipPath id="flare"><path d="${FLARE}"/></clipPath></defs><g clip-path="url(#flare)"><path d="${FLARE}" fill="#000015"/><image href="__ASSETS__/partners/ooferr/orb.png" x="835" y="325" width="500" height="500"/></g></svg>`;
 const plusLogo = (partner) => (partner ? `<div class="lockup">${img(LOGO.plus, "logo-plus")}<i></i>${img(LOGO.ooferr, "partner")}</div>` : img(LOGO.plus, "logo-plus"));
 
 // Fixed cards for section pages (public/og/<name>.jpg).
@@ -112,6 +113,7 @@ function fit() {
 window.draw = async (data) => {
   await Promise.all([document.fonts.load('800 80px B'), document.fonts.load('500 32px D'), document.fonts.load('600 28px D')]);
   document.getElementById("card").innerHTML = data.section ? section(SECTIONS[data.section]) : item(data);
+  await Promise.all([...document.querySelectorAll("svg image")].map((el) => { const i = new Image(); i.src = el.getAttribute("href"); return i.decode().catch(() => {}); }));
   await document.fonts.ready;
   fit();
 };
